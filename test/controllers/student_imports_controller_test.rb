@@ -38,7 +38,21 @@ class StudentImportsControllerTest < ActionDispatch::IntegrationTest
         post import_students_path, params: { classroom_id: classrooms(:assigned).id, file: upload }
       end
       assert_redirected_to students_path
-      assert_match "Imported 1 students into Grade 4A", flash[:notice]
+      assert_match "Imported 1 students (Grade 4A: 1)", flash[:notice]
+    end
+  end
+
+  test "administrator uploads students for several classes in one file" do
+    sign_in(users(:admin))
+    Tempfile.create([ "students", ".csv" ]) do |file|
+      file.write("admission_number,first_name,last_name,date_of_birth,gender,admitted_on,class\nN1,One,Student,2015-01-01,female,2026-08-01,Grade 4A\nN2,Two,Student,2015-01-01,male,2026-08-01,Grade 4B\n")
+      file.flush
+      upload = Rack::Test::UploadedFile.new(file.path, "text/csv")
+      assert_difference [ "Student.count", "Enrollment.count" ], 2 do
+        post import_students_path, params: { academic_year_id: academic_years(:current).id, file: upload }
+      end
+      assert_redirected_to students_path
+      assert_match "Imported 2 students (Grade 4A: 1, Grade 4B: 1)", flash[:notice]
     end
   end
 

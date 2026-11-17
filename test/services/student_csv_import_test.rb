@@ -69,6 +69,68 @@ class StudentCsvImportTest < ActiveSupport::TestCase
     end
   end
 
+  test "places every student in the class named in the class column" do
+    content = "admission_number,first_name,last_name,date_of_birth,gender,admitted_on,class\n" \
+      "A1,Ama,Mensah,2015-01-01,female,2026-08-01,Grade 4A\n" \
+      "A2,Kofi,Owusu,2015-02-01,male,2026-08-01,grade 4b\n" \
+      "A3,Esi,Boateng,2015-03-01,female,2026-08-01,  Grade 4B \n"
+    importer = StudentCsvImport.new(school: schools(:demo), file: StringIO.new(content))
+    assert_difference [ "Student.count", "Enrollment.count" ], 3 do
+      assert_equal 3, importer.call
+    end
+    assert_equal({ "Grade 4A" => 1, "Grade 4B" => 2 }, importer.counts_by_class)
+    assert_equal classrooms(:unassigned), Student.find_by!(admission_number: "A2").enrollments.first.classroom
+    assert_equal classrooms(:assigned), Student.find_by!(admission_number: "A1").enrollments.first.classroom
+  end
+
+  test "blank class uses the default class and unknown class rolls back everything" do
+    content = "admission_number,first_name,last_name,date_of_birth,gender,admitted_on,class\nA1,Ama,Mensah,2015-01-01,female,2026-08-01,\n"
+    import(content)
+    assert_equal classrooms(:assigned), Student.find_by!(admission_number: "A1").enrollments.first.classroom
+
+    bad = content.sub("A1", "A9") + "A8,Kofi,Owusu,2015-02-01,male,2026-08-01,Grade 9Z\n"
+    assert_no_difference [ "Student.count", "Enrollment.count" ] do
+      error = assert_raises(StudentCsvImport::Error) { import(bad) }
+      assert_match "Row 3: Class \"Grade 9Z\" does not exist", error.message
+    end
+  end
+
+  test "requires a class column or a default class" do
+    error = assert_raises(StudentCsvImport::Error) do
+      StudentCsvImport.new(school: schools(:demo), file: StringIO.new(csv)).call
+    end
+    assert_match "class column", error.message
+
+    blank_class = csv.lines.first.strip + ",class\n" + csv.lines.last.strip + ",\n"
+    error = assert_raises(StudentCsvImport::Error) do
+      StudentCsvImport.new(school: schools(:demo), file: StringIO.new(blank_class)).call
+    end
+    assert_match "class is required", error.message
+  end
+
+  test "imports rows with blank optional fields and keeps existing details" do
+    content = "admission_number,first_name,last_name,date_of_birth,gender,admitted_on,class\n" \
+      "B1,Abena,Asante,,,,Grade 4A\n" \
+      "V001,,,,,,\n"
+    travel_to Date.new(2026, 9, 15) do
+      assert_difference [ "Student.count", "Enrollment.count" ], 1 do
+        StudentCsvImport.new(school: schools(:demo), classroom: classrooms(:assigned), file: StringIO.new(content)).call
+      end
+    end
+    student = Student.find_by!(admission_number: "B1")
+    assert_nil student.date_of_birth
+    assert_equal "undisclosed", student.gender
+    assert_equal Date.new(2026, 9, 15), student.admitted_on
+    assert_equal "Visible", students(:visible).reload.first_name
+    assert_not_nil students(:visible).date_of_birth
+  end
+
+  test "accepts a file with only admission number, names, and class" do
+    content = "admission_number,first_name,last_name,class\nC1,Yaw,Darko,Grade 4B\n"
+    assert_equal 1, StudentCsvImport.new(school: schools(:demo), file: StringIO.new(content)).call
+    assert_equal classrooms(:unassigned), Student.find_by!(admission_number: "C1").enrollments.first.classroom
+  end
+
   private
 
   def import(content)

@@ -44,9 +44,12 @@ class StudentsController < ResourceIndexController
   end
 
   def import
-    classroom = current_school.classrooms.find_by(id: params[:classroom_id])
-    imported = StudentCsvImport.new(school: current_school, classroom:, file: params[:file]).call
-    redirect_to students_path, notice: "Imported #{imported} students into #{classroom.name} (#{classroom.academic_year.name})."
+    classroom = current_school.classrooms.find_by(id: params[:classroom_id]) if params[:classroom_id].present?
+    academic_year = current_school.academic_years.find_by(id: params[:academic_year_id]) if params[:academic_year_id].present?
+    importer = StudentCsvImport.new(school: current_school, classroom:, academic_year:, file: params[:file])
+    imported = importer.call
+    breakdown = importer.counts_by_class.sort.map { |name, count| "#{name}: #{count}" }.join(", ")
+    redirect_to students_path, notice: "Imported #{imported} students (#{breakdown})."
   rescue StudentCsvImport::Error => error
     redirect_to students_path, alert: "Import failed. No changes were saved. #{error.message}"
   end
@@ -88,6 +91,7 @@ class StudentsController < ResourceIndexController
 
   def load_classrooms
     @classrooms = current_school.classrooms.includes(:academic_year).order(:name)
+    @academic_years = current_school.academic_years.order(starts_on: :desc)
   end
 
   def students_csv

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_06_150000) do
+ActiveRecord::Schema[8.0].define(version: 2026_11_17_120000) do
   create_table "academic_years", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "school_id", null: false
     t.string "name", null: false
@@ -404,8 +404,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_06_150000) do
     t.string "reconciliation_reference"
     t.index ["invoice_id"], name: "index_payments_on_invoice_id"
     t.index ["receipt_number"], name: "index_payments_on_receipt_number", unique: true
-    t.index ["recorded_by_id"], name: "index_payments_on_recorded_by_id"
     t.index ["reconciled_by_id"], name: "index_payments_on_reconciled_by_id"
+    t.index ["recorded_by_id"], name: "index_payments_on_recorded_by_id"
     t.index ["reference"], name: "index_payments_on_reference", unique: true
     t.index ["reversed_by_id"], name: "index_payments_on_reversed_by_id"
   end
@@ -536,7 +536,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_06_150000) do
     t.string "admission_number", null: false
     t.string "first_name", null: false
     t.string "last_name", null: false
-    t.date "date_of_birth", null: false
+    t.date "date_of_birth"
     t.integer "gender", null: false
     t.date "admitted_on", null: false
     t.integer "status", default: 0, null: false
@@ -686,8 +686,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_06_150000) do
   add_foreign_key "notification_deliveries", "schools"
   add_foreign_key "payment_installments", "invoices"
   add_foreign_key "payments", "invoices"
-  add_foreign_key "payments", "users", column: "recorded_by_id"
   add_foreign_key "payments", "users", column: "reconciled_by_id"
+  add_foreign_key "payments", "users", column: "recorded_by_id"
   add_foreign_key "payments", "users", column: "reversed_by_id"
   add_foreign_key "promotion_batches", "classrooms", column: "from_classroom_id"
   add_foreign_key "promotion_batches", "classrooms", column: "to_classroom_id"
