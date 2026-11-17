@@ -17,7 +17,7 @@
 
 <% if @form_error.present? %><div class="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-800"><%= @form_error %></div><% end %>
 
-<% if @course.present? %>
+<% if @course.present? && @enrollments %>
   <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-2 rounded-t-2xl bg-slate-900 px-6 py-5 text-white">
     <p><span class="text-slate-400">Class:</span> <strong><%= @classroom.name %></strong></p>
     <p><span class="text-slate-400">Subject:</span> <strong><%= @subject.name %></strong></p>

@@ -17,8 +17,9 @@ class ExamResultsController < ApplicationController
   def new
     required = filter_params.values_at(:classroom_id, :subject_id)
     load_grid if required.all?(&:present?) && (current_user.teacher? || filter_params[:term_id].present?)
-  rescue ActiveRecord::RecordNotFound
-    @form_error = "Choose a class, subject, and term from the same academic year."
+  rescue ActiveRecord::RecordNotFound => error
+    @course = nil
+    @form_error = error.message.start_with?("You are not assigned") ? error.message : "Choose a class, subject, and term from the same academic year."
   end
 
   def create
@@ -44,7 +45,11 @@ class ExamResultsController < ApplicationController
     redirect_to new_exam_result_path(filter_params), notice: "Exam results were saved successfully."
   rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound => error
     @form_error = error.message
-    load_grid
+    begin
+      load_grid
+    rescue ActiveRecord::RecordNotFound
+      @course = nil
+    end
     render :new, status: :unprocessable_entity
   end
 
@@ -73,10 +78,10 @@ class ExamResultsController < ApplicationController
     raise ActiveRecord::RecordNotFound if requested_term_id.blank?
 
     @term = @classroom.academic_year.terms.find(requested_term_id)
-    @course = CourseSection.find_or_create_by!(classroom: @classroom, subject: @subject, term: @term)
     if current_user.teacher? && !TeachingAssignment.exists?(teacher: current_user.teacher, classroom: @classroom, subject: @subject)
-      raise ActiveRecord::RecordNotFound, "You are not assigned to this class, subject, and term."
+      raise ActiveRecord::RecordNotFound, "You are not assigned to this class and subject."
     end
+    @course = CourseSection.find_or_create_by!(classroom: @classroom, subject: @subject, term: @term)
     @components = component_definitions(@classroom)
   end
 
