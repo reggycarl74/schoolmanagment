@@ -1,0 +1,19 @@
+<%= form_with model: term, class: "space-y-4" do |form| %>
+  <% if term.errors.any? %>
+    <div role="alert" class="rounded-xl bg-red-50 p-4 text-red-700"><%= term.errors.full_messages.to_sentence %></div>
+  <% end %>
+  <% if term.new_record? %>
+    <div><%= form.label :academic_year_id, "Academic year", class: "field-label" %><%= form.collection_select :academic_year_id, academic_years, :id, :name, { prompt: "Select academic year" }, required: true, class: "form-input" %></div>
+  <% else %>
+    <p class="text-sm text-slate-500">Academic year: <%= term.academic_year.name %></p>
+  <% end %>
+  <div class="grid gap-4 md:grid-cols-2">
+    <div><%= form.label :name, "Term name", class: "field-label" %><%= form.text_field :name, required: true, placeholder: "Term 1", class: "form-input" %></div>
+    <div><%= form.label :position, "Order within academic year", class: "field-label" %><%= form.number_field :position, required: true, min: 1, step: 1, class: "form-input" %></div>
+    <div><%= form.label :starts_on, "Start date (optional)", class: "field-label" %><%= form.date_field :starts_on, class: "form-input" %></div>
+    <div><%= form.label :ends_on, "End date (optional)", class: "field-label" %><%= form.date_field :ends_on, class: "form-input" %></div>
+    <div><%= form.label :reopening_date, "Reopening date (optional)", class: "field-label" %><%= form.date_field :reopening_date, class: "form-input" %></div>
+  </div>
+  <p class="text-sm text-slate-500">Leave both term dates blank until the calendar is confirmed. When entered, dates must fall within the academic year.</p>
+  <%= form.submit term.new_record? ? "Add report term" : "Save report term", class: "primary-button" %>
+<% end %>

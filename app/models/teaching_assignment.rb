@@ -8,7 +8,7 @@ class TeachingAssignment < ApplicationRecord
   validates :teacher_id, uniqueness: { scope: %i[classroom_id subject_id] }
 
   def course_section_for(date)
-    term = classroom.academic_year.terms.find { |candidate| date.between?(candidate.starts_on, candidate.ends_on) }
+    term = classroom.academic_year.terms.find { |candidate| candidate.dates_configured? && date.between?(candidate.starts_on, candidate.ends_on) }
     raise ActiveRecord::RecordNotFound, "No school term contains the selected teaching date." unless term
 
     CourseSection.find_or_create_by!(classroom:, subject:, term:)

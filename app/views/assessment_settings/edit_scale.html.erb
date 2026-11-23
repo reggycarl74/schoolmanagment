@@ -1,0 +1,11 @@
+<% content_for :title, "Edit grade band · SchoolOS" %>
+<%= link_to "Back to assessment settings", assessment_settings_path(classroom_id: @scale.classroom_id), class: "font-semibold text-violet-700" %>
+<h1 class="mt-4 text-3xl font-bold">Edit grade band</h1>
+<p class="mt-2 text-slate-500"><%= @scale.classroom ? "#{@scale.classroom.name} · #{@scale.classroom.academic_year.name}" : "School default grading scale" %></p>
+<%= form_with model: @scale, url: assessment_setting_grade_band_path(@scale), method: :patch, class: "mt-6 max-w-xl space-y-5 rounded-xl border bg-white p-6" do |form| %>
+  <% if @scale.errors.any? %><div role="alert" class="rounded-lg bg-red-50 p-4 text-red-700"><%= @scale.errors.full_messages.to_sentence %></div><% end %>
+  <div><%= form.label :letter, "Grade", class: "field-label" %><%= form.text_field :letter, required: true, class: "form-input" %></div>
+  <div><%= form.label :minimum_percentage, "Minimum percentage", class: "field-label" %><%= form.number_field :minimum_percentage, min: 0, max: 100, step: :any, required: true, class: "form-input" %></div>
+  <div><%= form.label :remark, class: "field-label" %><%= form.text_field :remark, class: "form-input" %></div>
+  <div class="flex items-center gap-4"><%= form.submit "Save grade band", class: "primary-button" %><%= link_to "Cancel", assessment_settings_path(classroom_id: @scale.classroom_id), class: "font-semibold text-violet-700" %></div>
+<% end %>

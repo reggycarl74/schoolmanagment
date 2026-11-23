@@ -17,6 +17,18 @@
       <label class="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4"><%= form.check_box :active, class: "mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600" %><span><strong class="block text-sm text-slate-900">Available on report cards</strong><span class="mt-1 block text-xs text-slate-500">Teachers can select this remark immediately.</span></span></label>
       <%= form.submit "Add to remark library", class: "primary-button w-full" %>
     <% end %>
+    <% if current_user.administrator? %>
+      <div class="mt-8 border-t border-slate-100 pt-6">
+        <h2 class="text-xl font-bold text-slate-900">Import remarks from CSV</h2>
+        <p class="mt-1 text-sm leading-6 text-slate-500">Add many remarks at once. Download the sample, replace the rows with your own remarks, then upload it. Remarks with a title that already exists are updated.</p>
+        <%= link_to "Download sample CSV", import_template_report_card_remark_templates_path, class: "mt-3 inline-block text-sm font-bold text-indigo-700 hover:text-indigo-900" %>
+        <%= form_with url: import_report_card_remark_templates_path, multipart: true, class: "mt-4 space-y-4" do |form| %>
+          <div><%= form.label :file, "Remarks CSV (UTF-8, up to 2 MB)", class: "field-label" %><%= form.file_field :file, accept: ".csv,text/csv", required: true, class: "form-input" %></div>
+          <%= form.submit "Import remarks", class: "primary-button w-full" %>
+        <% end %>
+        <p class="mt-3 text-xs leading-5 text-slate-500">Required columns: <strong>title</strong> and <strong>remark</strong>. Optional: <strong>category</strong> (homeroom_teacher, subject_teacher, conduct, or administrator; blank means homeroom_teacher) and <strong>available</strong> (yes or no; blank means yes). If any row has a problem, nothing is imported.</p>
+      </div>
+    <% end %>
   </section>
 
   <section>

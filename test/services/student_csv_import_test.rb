@@ -99,13 +99,13 @@ class StudentCsvImportTest < ActiveSupport::TestCase
     error = assert_raises(StudentCsvImport::Error) do
       StudentCsvImport.new(school: schools(:demo), file: StringIO.new(csv)).call
     end
-    assert_match "class column", error.message
+    assert_match "class or grade column", error.message
 
     blank_class = csv.lines.first.strip + ",class\n" + csv.lines.last.strip + ",\n"
     error = assert_raises(StudentCsvImport::Error) do
       StudentCsvImport.new(school: schools(:demo), file: StringIO.new(blank_class)).call
     end
-    assert_match "class is required", error.message
+    assert_match "class or grade is required", error.message
   end
 
   test "imports rows with blank optional fields and keeps existing details" do
@@ -129,6 +129,57 @@ class StudentCsvImportTest < ActiveSupport::TestCase
     content = "admission_number,first_name,last_name,class\nC1,Yaw,Darko,Grade 4B\n"
     assert_equal 1, StudentCsvImport.new(school: schools(:demo), file: StringIO.new(content)).call
     assert_equal classrooms(:unassigned), Student.find_by!(admission_number: "C1").enrollments.first.classroom
+  end
+
+  test "grade selects its only class in the academic year" do
+    classrooms(:unassigned).update!(academic_year: schools(:demo).academic_years.create!(name: "Other year", starts_on: "2025-08-01", ends_on: "2026-07-31"))
+    content = "admission_number,first_name,last_name,grade\nG1,Ama,Mensah,grade 4\n"
+    assert_equal 1, StudentCsvImport.new(school: schools(:demo), file: StringIO.new(content)).call
+    assert_equal classrooms(:assigned), Student.find_by!(admission_number: "G1").enrollments.first.classroom
+  end
+
+  test "ambiguous grade requires a class and matching default resolves it" do
+    content = "admission_number,first_name,last_name,grade\nG2,Ama,Mensah,Grade 4\n"
+    error = assert_raises(StudentCsvImport::Error) do
+      StudentCsvImport.new(school: schools(:demo), file: StringIO.new(content)).call
+    end
+    assert_match "multiple classes", error.message
+    assert_equal 1, import(content)
+  end
+
+  test "grade must match the explicit class" do
+    content = "admission_number,first_name,last_name,class,grade\nG3,Ama,Mensah,Grade 4A,Grade 5\n"
+    error = assert_raises(StudentCsvImport::Error) { import(content) }
+    assert_match "does not match", error.message
+    assert_not Student.exists?(admission_number: "G3")
+  end
+
+  test "generates unique admission numbers when the column is omitted" do
+    content = "first_name,last_name,class\nAma,Mensah,Grade 4A\nKofi,Owusu,Grade 4B\n"
+    assert_difference [ "Student.count", "Enrollment.count" ], 2 do
+      StudentCsvImport.new(school: schools(:demo), file: StringIO.new(content)).call
+    end
+    students = schools(:demo).students.where(first_name: %w[Ama Kofi]).to_a
+    assert_equal 2, students.map(&:admission_number).uniq.size
+    students.each { |student| assert_match(/\ASTU-[0-9A-F]{16}\z/, student.admission_number) }
+  end
+
+  test "mixes generated numbers and existing student updates" do
+    content = "admission_number,first_name,last_name\n,Ama,Mensah\nV001,Updated,Student\n"
+    assert_difference [ "Student.count", "Enrollment.count" ], 1 do
+      import(content)
+    end
+    assert_equal "Updated", students(:visible).reload.first_name
+    assert_equal "V001", students(:visible).admission_number
+  end
+
+  test "rolls back generated students when a later row is invalid" do
+    content = "first_name,last_name,class\nAma,Mensah,Grade 4A\nKofi,Owusu,Missing class\n"
+    assert_no_difference [ "Student.count", "Enrollment.count" ] do
+      assert_raises(StudentCsvImport::Error) do
+        StudentCsvImport.new(school: schools(:demo), file: StringIO.new(content)).call
+      end
+    end
   end
 
   private

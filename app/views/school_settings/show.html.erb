@@ -12,3 +12,22 @@
   <section class="border-t pt-6"><h2 class="text-xl font-bold">Reopening date</h2><p class="mt-1 text-sm text-slate-500">Choose the term whose report card should show the date.</p><div class="mt-4 grid gap-4 md:grid-cols-2"><div><%= label_tag :term_id, "Report term", class: "field-label" %><%= select_tag :term_id, options_from_collection_for_select(@terms, :id, ->(term) { "#{term.academic_year.name} · #{term.name}" }), include_blank: "Select term", class: "form-input" %></div><div><%= label_tag :reopening_date, "School reopens on", class: "field-label" %><%= date_field_tag :reopening_date, nil, class: "form-input" %></div></div></section>
   <%= form.submit "Save school settings", class: "primary-button" %>
 <% end %>
+
+<section class="mt-8 max-w-3xl rounded-2xl border bg-white p-6 shadow-sm">
+  <h2 class="text-xl font-bold">Report terms</h2>
+  <p class="mt-2 text-sm text-slate-500">Manage the terms available on report cards. Terms used by classes, courses, or report comments cannot be deleted.</p>
+  <ul class="mt-4 divide-y">
+    <% @terms.each do |term| %>
+      <li class="flex flex-wrap items-center justify-between gap-4 py-4">
+        <div><strong><%= term.academic_year.name %> · <%= term.name %></strong><p class="text-sm text-slate-500">Order <%= term.position %> · <%= term.dates_configured? ? "#{term.starts_on.to_fs(:medium)} – #{term.ends_on.to_fs(:medium)}" : "Dates not set" %></p></div>
+        <div class="flex items-center gap-4">
+          <%= link_to "Edit", edit_term_path(term), class: "font-semibold text-indigo-700", aria: { label: "Edit #{term.name} for #{term.academic_year.name}" } %>
+          <%= button_to "Delete", term_path(term), method: :delete, class: "font-semibold text-red-700", form: { data: { turbo_confirm: "Delete #{term.name} for #{term.academic_year.name}?" } } %>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+  <% if @terms.empty? %><p class="mt-4 text-slate-500">No report terms yet.</p><% end %>
+  <h3 class="mt-6 border-t pt-6 text-lg font-bold">Add report term</h3>
+  <div class="mt-4"><%= render "terms/form", term: @new_term, academic_years: @academic_years %></div>
+</section>

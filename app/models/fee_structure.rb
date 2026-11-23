@@ -9,6 +9,8 @@ class FeeStructure < ApplicationRecord
   validate :ends_after_start
 
   def chargeable_on?(date)
+    return false unless academic_year.starts_on && academic_year.ends_on
+
     active? && daily? && date >= starts_on && (ends_on.nil? || date <= ends_on) && date.between?(academic_year.starts_on, academic_year.ends_on)
   end
 

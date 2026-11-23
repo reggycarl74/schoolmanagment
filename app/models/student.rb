@@ -13,7 +13,7 @@ class Student < ApplicationRecord
   enum :gender, { female: 0, male: 1, non_binary: 2, undisclosed: 3 }
   enum :status, { active: 0, graduated: 1, transferred: 2, withdrawn: 3 }
 
-  validates :admission_number, :first_name, :last_name, :admitted_on, presence: true
+  validates :admission_number, :first_name, :last_name, presence: true
   validates :admission_number, uniqueness: { scope: :school_id }
 
   def full_name = "#{first_name} #{last_name}"

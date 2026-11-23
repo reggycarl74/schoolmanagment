@@ -1,0 +1,32 @@
+/* The Classic report follows the school's compact, monochrome A4 form. */
+.terminal-report-scroll { overflow-x: auto; margin-top: 1.5rem; }
+main .terminal-report { box-sizing: border-box; width: 210mm; min-height: 270mm; margin: 0 auto; padding: 12mm; background: #fff; color: #000; font: 10pt/1.3 Arial, sans-serif; box-shadow: 0 2px 12px #0001; }
+.terminal-report-header { position: relative; min-height: 34mm; padding: 0 18mm; text-align: center; }
+.terminal-report-header h1 { margin: 0 0 3mm; font-size: 21pt; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; line-height: 1.1; }
+.terminal-report-header p { margin: 0; font-size: 9pt; white-space: pre-line; }
+.terminal-report-header h2 { margin: 4mm -18mm 0; font-size: 20pt; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
+.terminal-report-logo { position: absolute; top: 0; left: 0; width: 18mm; height: 20mm; object-fit: contain; }
+main .terminal-report table { width: 100%; min-width: 0; border-collapse: collapse; table-layout: fixed; border: 2px solid #000; font-size: 9pt; }
+main .terminal-report table :is(th, td) { border: 1px solid #333; padding: 1mm .8mm; color: #000; text-align: left; vertical-align: middle; white-space: normal; overflow-wrap: anywhere; }
+main .terminal-report table :is(thead, tbody, tr, tr:nth-child(even), tr:hover) { background: #fff; color: #000; }
+main .terminal-report table tbody th { font-weight: 400; }
+main .terminal-report .terminal-details { margin-top: 4mm; font-size: 8pt; }
+main .terminal-report .terminal-details td { height: 9mm; }
+main .terminal-report .terminal-scores { margin-top: 15mm; }
+main .terminal-report .terminal-scores thead th { text-align: center; text-transform: uppercase; font-size: 8.5pt; font-weight: 700; }
+main .terminal-report .terminal-scores tbody :is(th, td) { height: 6.5mm; }
+.terminal-empty { height: 30mm !important; text-align: center !important; }
+.terminal-promotion { margin-top: 15mm; padding: 2mm 1mm; border: 2px solid #000; min-height: 10mm; font-size: 9pt; }
+main .terminal-report .terminal-remarks { margin-top: 8mm; font-size: 9pt; }
+.terminal-signature-line { display: inline-block; width: 55%; }
+.terminal-grading { margin-top: 5mm; border-top: 1px solid #ddd; padding-top: 8mm; }
+.terminal-grading h3 { font-size: 10pt; font-weight: 700; margin-bottom: 4mm; }
+.terminal-grading ul { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 1mm 4mm; font-size: 9pt; list-style: none; padding: 0; }
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  body:has(.terminal-report) { background: #fff !important; }
+  body:has(.terminal-report) main > :not(.terminal-report-scroll) { display: none !important; }
+  .terminal-report-scroll { overflow: visible; margin: 0; }
+  main .terminal-report { width: 100%; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+  .terminal-report-header, .terminal-report tr, .terminal-promotion, .terminal-remarks, .terminal-grading { break-inside: avoid; }
+}

@@ -1,5 +1,6 @@
 class ReportCardRemarkTemplatesController < ApplicationController
   before_action :require_staff
+  before_action :require_administrator, only: %i[import import_template]
   before_action :set_kinds
   before_action :set_template, only: %i[edit update]
 
@@ -14,6 +15,17 @@ class ReportCardRemarkTemplatesController < ApplicationController
     redirect_to report_card_remark_templates_path, notice: "Teacher remark was added."
   rescue ActiveRecord::RecordInvalid => error
     redirect_to report_card_remark_templates_path, alert: error.record.errors.full_messages.to_sentence
+  end
+
+  def import_template
+    send_data RemarkTemplateCsvImport.template, filename: "teacher-remarks-sample.csv", type: "text/csv"
+  end
+
+  def import
+    result = RemarkTemplateCsvImport.new(school: current_school, author: current_user, file: params[:file]).call
+    redirect_to report_card_remark_templates_path, notice: "Imported teacher remarks: #{result[:created]} added, #{result[:updated]} updated."
+  rescue RemarkTemplateCsvImport::Error => error
+    redirect_to report_card_remark_templates_path, alert: "Import failed. No remarks were changed. #{error.message}"
   end
 
   def edit; end

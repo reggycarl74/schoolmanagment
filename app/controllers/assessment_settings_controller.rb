@@ -44,6 +44,19 @@ class AssessmentSettingsController < ApplicationController
     redirect_to assessment_settings_path(classroom_id: classroom_id), notice: "Assessment component was removed."
   end
 
+  def edit_scale
+    @scale = current_school.grading_scales.find(params[:id])
+  end
+
+  def update_scale
+    @scale = current_school.grading_scales.find(params[:id])
+    if @scale.update(params.expect(grading_scale: %i[letter minimum_percentage remark]))
+      redirect_to assessment_settings_path(classroom_id: @scale.classroom_id), notice: "Grade band was updated."
+    else
+      render :edit_scale, status: :unprocessable_entity
+    end
+  end
+
   def destroy_scale
     scale = current_school.grading_scales.find(params[:id])
     classroom_id = scale.classroom_id

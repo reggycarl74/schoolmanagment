@@ -38,7 +38,7 @@ class LessonNote < ApplicationRecord
 
   def lesson_date_is_inside_term
     return unless lesson_date && course_section&.term
-    return if lesson_date.between?(course_section.term.starts_on, course_section.term.ends_on)
+    return if course_section.term.dates_configured? && lesson_date.between?(course_section.term.starts_on, course_section.term.ends_on)
 
     errors.add(:lesson_date, "must fall within the selected term")
   end

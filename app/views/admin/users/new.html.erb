@@ -1,0 +1,23 @@
+<% content_for :title, "Add user · SchoolOS" %>
+<%= render "shared/form_header", title: "Add user", back_path: admin_users_path %>
+<%= form_with model: [:admin, @user], class: "mx-auto mt-6 max-w-3xl space-y-6 rounded-2xl border bg-white p-6", data: { controller: "password-visibility" } do |form| %>
+  <%= render "shared/form_errors", object: @user %>
+  <p class="text-sm text-slate-500">Create an active account for <%= current_school.name %>. The user can sign in with the email and password you set.</p>
+  <div class="grid gap-5 sm:grid-cols-2">
+    <div><%= form.label :first_name, class: "field-label" %><%= form.text_field :first_name, required: true, autocomplete: "given-name", class: "form-input" %></div>
+    <div><%= form.label :last_name, class: "field-label" %><%= form.text_field :last_name, required: true, autocomplete: "family-name", class: "form-input" %></div>
+    <div><%= form.label :email, class: "field-label" %><%= form.email_field :email, required: true, autocomplete: "off", class: "form-input" %></div>
+    <div><%= form.label :role, class: "field-label" %><%= form.select :role, User.roles.keys.map { |role| [role.humanize, role] }, {}, required: true, class: "form-input" %></div>
+    <div><%= form.label :password, class: "field-label" %><%= form.password_field :password, required: true, minlength: 8, autocomplete: "new-password", class: "form-input", data: { password_visibility_target: "field" } %></div>
+    <div><%= form.label :password_confirmation, "Confirm password", class: "field-label" %><%= form.password_field :password_confirmation, required: true, minlength: 8, autocomplete: "new-password", class: "form-input", data: { password_visibility_target: "field" } %></div>
+  </div>
+  <button type="button" class="text-sm font-bold text-indigo-700" data-action="password-visibility#toggle" data-password-visibility-target="label">Show passwords</button>
+  <fieldset class="space-y-4 border-t pt-5">
+    <legend class="font-bold">Link an existing profile (optional)</legend>
+    <p class="text-sm text-slate-500">Choose the profile matching the account's role to give access to its classes or student records. Unlinked teacher, parent, and student accounts have no assigned records.</p>
+    <div><%= label_tag :user_teacher_id, "Teacher profile — for teacher accounts", class: "field-label" %><%= select_tag "user[teacher_id]", options_from_collection_for_select(@teachers, :id, :full_name, params.dig(:user, :teacher_id)), include_blank: "No teacher profile", class: "form-input" %></div>
+    <div><%= label_tag :user_guardian_id, "Guardian profile — for parent accounts", class: "field-label" %><%= select_tag "user[guardian_id]", options_from_collection_for_select(@guardians, :id, :full_name, params.dig(:user, :guardian_id)), include_blank: "No guardian profile", class: "form-input" %></div>
+    <div><%= label_tag :user_student_id, "Student profile — for student accounts", class: "field-label" %><%= select_tag "user[student_id]", options_from_collection_for_select(@students, :id, :full_name, params.dig(:user, :student_id)), include_blank: "No student profile", class: "form-input" %></div>
+  </fieldset>
+  <div class="flex items-center gap-4 border-t pt-5"><%= form.submit "Create user", class: "primary-button" %><%= link_to "Cancel", admin_users_path, class: "font-semibold text-violet-700" %></div>
+<% end %>

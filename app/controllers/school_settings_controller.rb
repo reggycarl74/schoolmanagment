@@ -2,7 +2,9 @@ class SchoolSettingsController < ApplicationController
   before_action :require_administrator
 
   def show
-    @terms = current_school.academic_years.includes(:terms).flat_map(&:terms).sort_by(&:starts_on).reverse
+    @academic_years = current_school.academic_years.order(name: :desc)
+    @new_term = Term.new
+    @terms = current_school.academic_years.includes(:terms).flat_map(&:terms).sort_by(&:chronological_key).reverse
   end
 
   def update

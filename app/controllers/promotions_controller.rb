@@ -15,6 +15,7 @@ class PromotionsController < ApplicationController
     student_ids = Array(params[:student_ids]).reject(&:blank?).uniq
     enrollments = from.enrollments.includes(:student).where(student_id: student_ids, status: :enrolled)
     return redirect_to(new_promotion_path(from_classroom_id: from.id), alert: "Select at least one enrolled student.") if enrollments.empty?
+    return redirect_to(new_promotion_path(from_classroom_id: from.id), alert: "Set academic-year start dates before promoting students.") unless target.academic_year.starts_on && from.academic_year.starts_on
     return redirect_to(new_promotion_path(from_classroom_id: from.id), alert: "The destination academic year cannot be earlier than the current class.") if target.academic_year.starts_on < from.academic_year.starts_on
 
     if params[:confirmed] != "1"

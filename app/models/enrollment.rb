@@ -7,7 +7,6 @@ class Enrollment < ApplicationRecord
 
   enum :status, { enrolled: 0, completed: 1, transferred: 2, withdrawn: 3 }
 
-  validates :enrolled_on, presence: true
   validates :classroom_id, uniqueness: { scope: :student_id }
 
   private

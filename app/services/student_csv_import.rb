@@ -1,10 +1,11 @@
 require "csv"
+require "securerandom"
 
 class StudentCsvImport
   class Error < StandardError; end
 
-  REQUIRED_HEADERS = %w[admission_number first_name last_name].freeze
-  HEADERS = (REQUIRED_HEADERS + %w[date_of_birth gender admitted_on class status medical_notes enrolled_on]).freeze
+  REQUIRED_HEADERS = %w[first_name last_name].freeze
+  HEADERS = (REQUIRED_HEADERS + %w[admission_number date_of_birth gender admitted_on class grade status medical_notes enrolled_on]).freeze
   UPDATABLE = %w[first_name last_name date_of_birth gender admitted_on status medical_notes].freeze
   MAX_BYTES = 2.megabytes
 
@@ -39,18 +40,19 @@ class StudentCsvImport
     raise Error, "Column names must be unique and cannot be blank." if headers.any?(&:blank?) || headers.uniq != headers
     unknown = headers - HEADERS
     raise Error, "Unknown columns: #{unknown.join(', ')}. Use the downloadable template." if unknown.any?
-    raise Error, "Add a class column to the CSV or select a default class." if @classroom.nil? && !headers.include?("class")
+    raise Error, "Add a class or grade column to the CSV or select a default class." if @classroom.nil? && (headers & %w[class grade]).empty?
     raise Error, "No current academic year is set. Select an academic year or class." if @academic_year.nil?
     count = 0
     seen = {}
+    reserved_numbers = table.map { |row| row.fields[headers.index("admission_number")]&.strip&.downcase }.compact if headers.include?("admission_number")
     Student.transaction(requires_new: true) do
       table.each_with_index do |row, index|
         next if row.fields.all?(&:blank?)
         begin
           raise Error, "Too many values in this row." if row.fields.length > headers.length
           values = headers.zip(row.fields).to_h.transform_values { |value| value&.strip }
-          raise Error, "admission_number is required." if values["admission_number"].blank?
-          number = values.fetch("admission_number")
+          generated = values["admission_number"].blank?
+          number = values["admission_number"].presence || generate_admission_number(seen, reserved_numbers || [])
           raise Error, "Duplicate admission_number #{number}." if seen[number.downcase]
           seen[number.downcase] = true
           %w[date_of_birth admitted_on enrolled_on].each do |key|
@@ -67,8 +69,8 @@ class StudentCsvImport
             values[key] = values[key].downcase
             raise Error, "#{key} must be one of: #{choices.keys.join(', ')}." unless choices.key?(values[key])
           end
-          classroom = resolve_classroom(values["class"])
-          student = @school.students.find_or_initialize_by(admission_number: number)
+          classroom = resolve_classroom(values["class"], values["grade"])
+          student = generated ? @school.students.new(admission_number: number) : @school.students.find_or_initialize_by(admission_number: number)
           conflict = student.enrollments.joins(:classroom).where(classrooms: { academic_year_id: classroom.academic_year_id }).where.not(classroom_id: classroom.id).where(status: :enrolled).exists?
           raise Error, "#{number} is already enrolled in another class for this academic year. Transfer the student separately." if conflict
           # Blank cells never overwrite existing details; new students get safe defaults.
@@ -101,12 +103,33 @@ class StudentCsvImport
 
   private
 
-  def resolve_classroom(name)
-    return @classroom || raise(Error, "class is required.") if name.blank?
+  def generate_admission_number(seen, reserved_numbers)
+    loop do
+      number = "STU-#{SecureRandom.hex(8).upcase}"
+      next if seen.key?(number.downcase) || reserved_numbers.include?(number.downcase)
+      return number unless @school.students.exists?(admission_number: number)
+    end
+  end
 
-    @classrooms_by_name ||= @school.classrooms.where(academic_year: @academic_year).index_by { |record| normalize(record.name) }
-    @classrooms_by_name[normalize(name)] ||
-      raise(Error, "Class \"#{name}\" does not exist in #{@academic_year.name}. Use the exact class name.")
+  def resolve_classroom(name, grade)
+    classrooms = (@available_classrooms ||= @school.classrooms.where(academic_year: @academic_year).includes(:grade_level).to_a)
+    if name.present?
+      classroom = classrooms.find { |record| normalize(record.name) == normalize(name) }
+      raise Error, "Class \"#{name}\" does not exist in #{@academic_year.name}. Use the exact class name." unless classroom
+    elsif grade.present?
+      matches = classrooms.select { |record| normalize(record.grade_level.name) == normalize(grade) }
+      classroom = matches.include?(@classroom) ? @classroom : (matches.one? ? matches.first : nil)
+      if classroom.nil?
+        raise Error, "Grade \"#{grade}\" has no class in #{@academic_year.name}." if matches.empty?
+        raise Error, "Grade \"#{grade}\" has multiple classes. Fill in class (#{matches.map(&:name).join(', ')}) or select a matching default class."
+      end
+    else
+      classroom = @classroom || raise(Error, "class or grade is required.")
+    end
+    if grade.present? && normalize(classroom.grade_level.name) != normalize(grade)
+      raise Error, "Grade \"#{grade}\" does not match class \"#{classroom.name}\" (#{classroom.grade_level.name})."
+    end
+    classroom
   end
 
   def normalize(name) = name.to_s.squish.downcase

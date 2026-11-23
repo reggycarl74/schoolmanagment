@@ -8,6 +8,7 @@ class AcademicYearRolloversController < ApplicationController
 
   def create
     source = current_school.academic_years.find(params[:source_year_id])
+    return redirect_to(new_academic_year_rollover_path, alert: "Set the source academic-year end date before rollover.") unless source.ends_on
     target = nil
     ActiveRecord::Base.transaction do
       current_school.academic_years.where(current: true).update_all(current: false)
@@ -22,6 +23,8 @@ class AcademicYearRolloversController < ApplicationController
       end
     end
     redirect_to root_path, notice: "Academic year #{target.name} was created and selected classes were rolled over."
+  rescue ActiveRecord::RecordInvalid => error
+    redirect_to new_academic_year_rollover_path, alert: error.record.errors.full_messages.to_sentence
   end
 
   private
@@ -29,6 +32,10 @@ class AcademicYearRolloversController < ApplicationController
   def rollover_params = params.expect(academic_year: %i[name starts_on ends_on])
 
   def create_terms(year)
+    unless year.starts_on && year.ends_on
+      year.errors.add(:base, "Start and end dates are required for rollover.")
+      raise ActiveRecord::RecordInvalid, year
+    end
     duration = ((year.ends_on - year.starts_on).to_i / 3)
     3.times do |index|
       starts_on = year.starts_on + (duration * index).days

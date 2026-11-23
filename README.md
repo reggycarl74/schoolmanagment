@@ -39,16 +39,29 @@ As an administrator, open **Students → Upload students by class**. Download th
 CSV template, fill one row per student, select the destination class and academic
 year, then upload a UTF-8 CSV (maximum 2 MB).
 
-Required columns are `admission_number`, `first_name`, `last_name`,
-`date_of_birth`, `gender`, and `admitted_on`. Use `YYYY-MM-DD` dates and gender
-`female`, `male`, `non_binary`, or `undisclosed`. Optional columns are `status`,
-`medical_notes`, and `enrolled_on`. Enrollment date defaults to admission date;
-new students default to active. Blank optional fields preserve existing values.
-Store admission numbers as text in spreadsheets to retain leading zeros.
+The required headers are `first_name` and `last_name`; new students need both
+values. Supply `class` or `grade`, or choose a default class. Other supported
+columns are `admission_number`, `date_of_birth`, `gender`, `admitted_on`, `status`,
+`medical_notes`, and `enrolled_on`. Dates use `YYYY-MM-DD`; gender accepts
+`female`, `male`, `non_binary`, or `undisclosed`.
 
-The import matches admission numbers within the signed-in school and creates
-missing class enrollments. Re-uploading does not duplicate students or
-enrollments. Existing enrollments are preserved; transfers to another class in
-the same academic year must be handled separately. Any invalid row cancels the
-entire upload and reports the row number. Internal IDs, balances, and guardian
-records are not modified by the upload.
+Leave `admission_number` blank or omit the column for new students. The system
+assigns a unique number such as `STU-8F43A920D7C61B05` during the upload. Export
+students afterward to obtain those numbers, and include them in future uploads
+to update existing records. Uploading rows without admission numbers again
+creates new students; names are not used to guess identity. Keep supplied
+admission numbers as text to retain leading zeros.
+
+The import matches supplied admission numbers within the signed-in school and
+creates missing class enrollments. Blank optional fields preserve existing
+values. New students default to active, undisclosed gender and today's admission
+date; enrollment date defaults to admission date. Any invalid row cancels the
+entire upload and reports the row number. Transfers to another class in the same
+academic year must be handled separately.
+
+The student CSV template also accepts `grade`, using the school's grade-level
+name (for example `Grade 4`). A grade with one class in the selected academic
+year selects that class automatically. For multiple sections, supply `class`
+(for example `Grade 4A`) or select a default class in that grade. If both columns
+are supplied they must agree. Student exports include `class` and `grade` from
+the current academic year's active enrollment.

@@ -1,7 +1,7 @@
 class SubjectsController < ResourceIndexController
   before_action :require_administrator, only: %i[new create]
   def index
-    @records = current_school.subjects.order(:name).limit(50)
+    @records = current_school.subjects.in_report_order.limit(50)
   end
 
   def new

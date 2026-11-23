@@ -3,9 +3,13 @@ class ReportCardsController < ApplicationController
     students = current_user.parent? ? accessible_students_with_guardian_permission(:academic_access) : accessible_students
     @student = students.find(params[:id])
     @terms = @student.enrollments.includes(classroom: { academic_year: :terms }).flat_map { |entry| entry.classroom.academic_year.terms }.uniq
-    @term = @terms.find { |term| term.id == params[:term_id].to_i } || @terms.max_by(&:starts_on)
+    @term = @terms.find { |term| term.id == params[:term_id].to_i } || @terms.max_by(&:chronological_key)
     @classroom = @student.enrollments.includes(:classroom).map(&:classroom)
       .find { |classroom| classroom.academic_year_id == @term&.academic_year_id }
+    @promotion_destination = if @classroom
+      PromotionItem.joins(:promotion_batch).where(student: @student, promotion_batches: { from_classroom_id: @classroom.id, status: PromotionBatch.statuses[:approved] })
+        .order(id: :desc).first&.promotion_batch&.to_classroom&.name
+    end
     @report_template = @classroom&.report_template || "classic"
     @grades = grades_for_term
     @subject_results = build_subject_results
@@ -18,7 +22,7 @@ class ReportCardsController < ApplicationController
     @comment_kinds -= [ "administrator" ] unless current_user.administrator?
     @remark_templates = @remark_templates.where(kind: @comment_kinds)
     enrollment_ids = @student.enrollments.pluck(:id)
-    @attendance = if @term
+    @attendance = if @term&.dates_configured?
       AttendanceRecord.where(enrollment_id: enrollment_ids, attendance_date: @term.starts_on..@term.ends_on).group(:status).count
     else
       {}
@@ -48,11 +52,14 @@ class ReportCardsController < ApplicationController
       scales = current_school.grading_scales_for(@classroom)
       scale = scales.where("minimum_percentage <= ?", percentage).order(minimum_percentage: :desc).first
       jhs_scale = scales.where("minimum_percentage <= ?", total_percentage).order(minimum_percentage: :desc).first
-      { subject:, earned:, possible:, percentage:, scale:, continuous_score:, exam_score:, total_percentage:, jhs_scale: }
+      class_score_50 = continuous_grades.any? && continuous_grades.all? { |grade| grade.points.present? } ? normalized_score(continuous_grades, 50) : nil
+      exam_score_50 = exam_grades.any? && exam_grades.all? { |grade| grade.points.present? } ? normalized_score(exam_grades, 50) : nil
+      total_50 = class_score_50 && exam_score_50 ? class_score_50 + exam_score_50 : nil
+      { class_score_50:, exam_score_50:, total_50:, subject:, earned:, possible:, percentage:, scale:, continuous_score:, exam_score:, total_percentage:, jhs_scale: }
     end
     classroom = @student.enrollments.find { |enrollment| enrollment.classroom.academic_year_id == @term&.academic_year_id }&.classroom
     positions = classroom&.class_subject_orders&.pluck(:subject_id, :position)&.to_h || {}
-    results.sort_by { |result| [ positions.fetch(result[:subject].id, 10_000), result[:subject].name ] }
+    results.sort_by { |result| [ positions.fetch(result[:subject].id, 10_000), result[:subject].position || 10_000, result[:subject].name ] }
   end
 
   def normalized_score(grades, target)

@@ -37,6 +37,6 @@ class BillingStatementsController < ApplicationController
         entries << { date: payment.paid_on, type: "Payment", reference: payment.receipt_number, description: payment.payment_method.humanize, amount: -payment.amount }
       end
     end
-    entries.sort_by { |entry| [ entry[:date], entry[:type] == "Payment" ? 1 : 0 ] }
+    entries.sort_by { |entry| [ entry[:date] || Date.new(1, 1, 1), entry[:type] == "Payment" ? 1 : 0 ] }
   end
 end

@@ -5,10 +5,12 @@ Rails.application.routes.draw do
   resources :passwords, param: :token, only: %i[new create edit update]
 
   namespace :admin do
-    resources :users, only: %i[index edit update destroy] do
+    resources :users, only: %i[index new create edit update destroy] do
       member { patch :approve }
     end
   end
+
+  get "/favicon.ico", to: redirect("/icon.png")
 
   root "dashboard#index"
   get "search", to: "search#index", as: :search
@@ -34,7 +36,11 @@ Rails.application.routes.draw do
     member { patch :advance }
   end
   resources :exam_results, only: %i[index new create] do
-    collection { post :import }
+    collection do
+      post :import
+      get :export
+      get :template
+    end
   end
   resources :lesson_notes, only: %i[index new create edit update] do
     post :extract, on: :collection
@@ -45,6 +51,7 @@ Rails.application.routes.draw do
   resource :promotion, only: %i[new create]
   post "promotions/:id/approve", to: "promotions#approve", as: :approve_promotion
   post "promotions/:id/reverse", to: "promotions#reverse", as: :reverse_promotion
+  resources :terms, only: %i[create edit update destroy]
   resources :report_cards, only: :show
   resources :timetable_entries, only: %i[index new create destroy]
   resources :announcements, only: %i[index new create]
@@ -54,6 +61,8 @@ Rails.application.routes.draw do
   resource :assessment_settings, only: %i[show create]
   patch "assessment_settings/components/:id", to: "assessment_settings#update_component", as: :assessment_setting_component
   delete "assessment_settings/components/:id", to: "assessment_settings#destroy_component"
+  get "assessment_settings/grade_bands/:id/edit", to: "assessment_settings#edit_scale", as: :edit_assessment_setting_grade_band
+  patch "assessment_settings/grade_bands/:id", to: "assessment_settings#update_scale"
   delete "assessment_settings/grade_bands/:id", to: "assessment_settings#destroy_scale", as: :assessment_setting_grade_band
   resources :invoices, only: %i[index show new create] do
     member do
@@ -77,7 +86,12 @@ Rails.application.routes.draw do
   resources :audit_events, only: :index
   resources :student_documents, only: %i[create destroy]
   resources :report_card_comments, only: %i[create update]
-  resources :report_card_remark_templates, path: "teacher_remarks", only: %i[index create edit update]
+  resources :report_card_remark_templates, path: "teacher_remarks", only: %i[index create edit update] do
+    collection do
+      post :import
+      get :import_template
+    end
+  end
   resource :attendance_analytics, only: :show
   resource :academic_year_rollover, only: %i[new create]
   resource :financial_report, only: :show

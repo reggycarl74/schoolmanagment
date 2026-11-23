@@ -17,8 +17,8 @@ class LessonNotesController < ApplicationController
 
   def new
     terms = @assignments.flat_map { |assignment| assignment.classroom.academic_year.terms }.uniq
-    current_term = terms.find { |term| Date.current.between?(term.starts_on, term.ends_on) }
-    next_term = terms.select { |term| term.starts_on > Date.current }.min_by(&:starts_on)
+    current_term = terms.find { |term| term.dates_configured? && Date.current.between?(term.starts_on, term.ends_on) }
+    next_term = terms.select { |term| term.dates_configured? && term.starts_on > Date.current }.min_by(&:starts_on)
     @lesson_note = LessonNote.new(lesson_date: current_term ? Date.current : next_term&.starts_on, status: :draft, duration_minutes: 45)
   end
 

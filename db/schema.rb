@@ -10,12 +10,12 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_17_120000) do
+ActiveRecord::Schema[8.0].define(version: 2026_11_23_130000) do
   create_table "academic_years", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "school_id", null: false
     t.string "name", null: false
-    t.date "starts_on", null: false
-    t.date "ends_on", null: false
+    t.date "starts_on"
+    t.date "ends_on"
     t.boolean "current", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -203,7 +203,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_17_120000) do
   create_table "enrollments", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "student_id", null: false
     t.bigint "classroom_id", null: false
-    t.date "enrolled_on", null: false
+    t.date "enrolled_on"
     t.date "left_on"
     t.integer "status", default: 0, null: false
     t.datetime "created_at", null: false
@@ -538,7 +538,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_17_120000) do
     t.string "last_name", null: false
     t.date "date_of_birth"
     t.integer "gender", null: false
-    t.date "admitted_on", null: false
+    t.date "admitted_on"
     t.integer "status", default: 0, null: false
     t.text "medical_notes"
     t.datetime "created_at", null: false
@@ -555,7 +555,9 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_17_120000) do
     t.string "code", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "position"
     t.index ["school_id", "code"], name: "index_subjects_on_school_id_and_code", unique: true
+    t.index ["school_id", "position"], name: "index_subjects_on_school_id_and_position"
     t.index ["school_id"], name: "index_subjects_on_school_id"
   end
 
@@ -594,8 +596,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_17_120000) do
   create_table "terms", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "academic_year_id", null: false
     t.string "name", null: false
-    t.date "starts_on", null: false
-    t.date "ends_on", null: false
+    t.date "starts_on"
+    t.date "ends_on"
     t.integer "position", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false

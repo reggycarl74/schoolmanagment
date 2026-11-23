@@ -97,8 +97,13 @@ class StudentsController < ResourceIndexController
   def students_csv
     require "csv"
     CSV.generate(headers: true) do |csv|
-      csv << %w[admission_number first_name last_name date_of_birth gender admitted_on status]
-      accessible_students.find_each { |student| csv << [ student.admission_number, student.first_name, student.last_name, student.date_of_birth, student.gender, student.admitted_on, student.status ] }
+      csv << %w[admission_number first_name last_name date_of_birth gender admitted_on status class grade]
+      year = current_school.academic_years.find_by(current: true)
+      accessible_students.includes(enrollments: { classroom: :grade_level }).find_each do |student|
+        enrollment = student.enrollments.select { |entry| entry.enrolled? && entry.classroom.academic_year_id == year&.id }.max_by { |entry| [ entry.enrolled_on || Date.new(1, 1, 1), entry.id ] }
+        classroom = enrollment&.classroom
+        csv << [ student.admission_number, student.first_name, student.last_name, student.date_of_birth, student.gender, student.admitted_on, student.status, classroom&.name, classroom&.grade_level&.name ]
+      end
     end
   end
 end

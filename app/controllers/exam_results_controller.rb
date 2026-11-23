@@ -61,7 +61,22 @@ class ExamResultsController < ApplicationController
     redirect_to new_exam_result_path(filter_params), alert: "Result upload failed. No scores were changed. #{error.message}"
   end
 
+  def export
+    download_csv(template: false)
+  end
+
+  def template
+    download_csv(template: true)
+  end
+
   private
+
+  def download_csv(template:)
+    load_selected_records(create_course: false)
+    csv = ResultCsvExport.new(classroom: @classroom, course: @course, components: @components).call(template: template)
+    filename = [ @classroom.name, @classroom.academic_year.name, @term.name, @subject.name, template ? "template" : "results" ].map { |part| part.parameterize }.join("-")
+    send_data csv, filename: "#{filename}.csv", type: "text/csv; charset=utf-8", disposition: "attachment"
+  end
 
   def filter_params
     params.permit(:classroom_id, :subject_id, :term_id)
@@ -71,7 +86,7 @@ class ExamResultsController < ApplicationController
     params.fetch(:scores, {}).permit!.to_h
   end
 
-  def load_selected_records
+  def load_selected_records(create_course: true)
     @classroom = accessible_classrooms.find(filter_params[:classroom_id])
     @subject = current_school.subjects.find(filter_params[:subject_id])
     requested_term_id = current_user.teacher? ? @classroom.result_entry_term_id : filter_params[:term_id]
@@ -81,7 +96,8 @@ class ExamResultsController < ApplicationController
     if current_user.teacher? && !TeachingAssignment.exists?(teacher: current_user.teacher, classroom: @classroom, subject: @subject)
       raise ActiveRecord::RecordNotFound, "You are not assigned to this class and subject."
     end
-    @course = CourseSection.find_or_create_by!(classroom: @classroom, subject: @subject, term: @term)
+    scope = { classroom: @classroom, subject: @subject, term: @term }
+    @course = create_course ? CourseSection.find_or_create_by!(scope) : CourseSection.find_by(scope)
     @components = component_definitions(@classroom)
   end
 
@@ -113,7 +129,7 @@ class ExamResultsController < ApplicationController
     @components = DEFAULT_COMPONENTS
     @classrooms = accessible_classrooms.includes(:academic_year).order(:name)
     @subjects = current_school.subjects.order(:name)
-    @terms = current_school.academic_years.includes(:terms).flat_map(&:terms).sort_by(&:starts_on).reverse
+    @terms = current_school.academic_years.includes(:terms).flat_map(&:terms).sort_by(&:chronological_key).reverse
   end
 
   def component_definitions(classroom)

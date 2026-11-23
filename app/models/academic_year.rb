@@ -3,7 +3,7 @@ class AcademicYear < ApplicationRecord
   has_many :terms, dependent: :destroy
   has_many :classrooms, dependent: :restrict_with_error
 
-  validates :name, :starts_on, :ends_on, presence: true
+  validates :name, presence: true
   validates :name, uniqueness: { scope: :school_id }
   validate :ends_after_start
 

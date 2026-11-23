@@ -38,3 +38,28 @@
   main .grid.grid-cols-2 { grid-template-columns: minmax(0, 1fr); }
   main .primary-button { width: 100%; }
 }
+
+/* Keep report colors explicit so table defaults cannot split the header palette. */
+.report-card { min-width: 0; }
+.report-results { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: .75rem; }
+.report-results:focus-visible { outline: 2px solid #7c3aed; outline-offset: 3px; }
+main .report-results-table thead { background: #ede9fe; color: #4c1d95; }
+.report-results-table th, .report-results-table td { padding: 1rem; vertical-align: top; }
+main .report-results-table tbody th { color: #1e293b; font-weight: 600; white-space: normal; }
+.report-results-table tbody tr + tr { border-top: 1px solid #e2e8f0; }
+main .report-results-table tbody tr:nth-child(even) { background: #f8fafc; }
+main .report-results-table tbody tr:hover { background: #f5f3ff; }
+
+@media print {
+  body:has(.report-card) { background: white; }
+  body:has(.report-card) > aside,
+  body:has(.report-card) > div > header { display: none; }
+  body:has(.report-card) > div { padding-left: 0; }
+  body:has(.report-card) main { padding: 0; }
+  .report-card { max-width: none; margin: 0; padding: 0; }
+  .report-results { overflow: visible; }
+  main .report-results-table { min-width: 0; }
+  main .report-results-table thead { background: white; color: #1e293b; border-bottom: 2px solid #64748b; }
+  .report-results-table th, .report-results-table td { padding: .6rem; }
+  .report-results-table tr { break-inside: avoid; }
+}

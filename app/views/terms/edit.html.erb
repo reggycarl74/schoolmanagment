@@ -1,0 +1,6 @@
+<% content_for :title, "Manage report term · SchoolOS" %>
+<%= link_to "← School settings", school_setting_path, class: "text-indigo-700" %>
+<h1 class="mt-4 text-3xl font-bold"><%= @term.new_record? ? "Add report term" : "Edit report term" %></h1>
+<div class="mt-6 max-w-3xl rounded-2xl border bg-white p-6 shadow-sm">
+  <%= render "form", term: @term, academic_years: @academic_years %>
+</div>
