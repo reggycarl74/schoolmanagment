@@ -13,7 +13,8 @@ module Authentication
   end
 
   def current_user
-    Current.user ||= User.find_by(id: session[:user_id], active: true)
+    user = Current.user ||= User.find_by(id: session[:user_id], active: true)
+    user unless user&.staff_inactive?
   end
 
   def require_authentication

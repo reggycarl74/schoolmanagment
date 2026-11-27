@@ -29,6 +29,16 @@ class TeachersController < ResourceIndexController
     end
   end
 
+  def update_status
+    teacher = current_school.teachers.find(params[:id])
+    active = params.expect(teacher: [ :active ])[:active]
+    unless %w[true false 1 0].include?(active.to_s)
+      return redirect_to teachers_path, alert: "Choose Active or Inactive."
+    end
+    teacher.update!(active: ActiveModel::Type::Boolean.new.cast(active))
+    redirect_to teachers_path, notice: "#{teacher.full_name} is now #{teacher.active? ? 'active' : 'inactive'}."
+  end
+
   private
 
   def teacher_params

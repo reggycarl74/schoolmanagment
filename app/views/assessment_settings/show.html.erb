@@ -12,6 +12,17 @@
 <% end %>
 
 <% if @classroom %>
+  <section class="mt-6 rounded-xl border bg-white p-6">
+    <h2 class="text-xl font-bold">Copy settings from another class</h2>
+    <p class="mt-2 text-sm text-slate-500">Replace selected settings for <%= @classroom.name %> with an independent copy. Saved marks, subject order, and the locked term are retained. Changing settings can change how existing results are displayed.</p>
+    <%= form_with url: copy_from_class_assessment_settings_path, class: "mt-4 space-y-4", data: { turbo_confirm: "Replace selected settings for #{@classroom.name}?" } do |form| %>
+      <%= hidden_field_tag :classroom_id, @classroom.id %>
+      <div><%= form.label :source_classroom_id, "Copy from class", class: "field-label" %><%= form.select :source_classroom_id, @classrooms.reject { |c| c.id == @classroom.id }.map { |c| ["#{c.name} · #{c.academic_year.name}", c.id] }, { prompt: "Choose a class" }, required: true, class: "form-input" %></div>
+      <div><%= form.label :selection, "Settings to copy", class: "field-label" %><%= form.select :selection, [["Assessment columns and grade bands", "both"], ["Assessment columns only", "components"], ["Grade bands only", "scales"]], {}, class: "form-input" %></div>
+      <p class="text-xs text-slate-500">School defaults are copied when the source class uses them. Future edits apply only to the class being edited.</p>
+      <%= form.submit "Copy settings to #{@classroom.name}", class: "primary-button" %>
+    <% end %>
+  </section>
   <section class="mt-6 rounded-xl border border-violet-100 bg-white p-6 shadow-sm">
     <div><p class="text-xs font-black uppercase tracking-wider text-violet-600">Class controls</p><h2 class="mt-1 text-xl font-black text-slate-900"><%= @classroom.name %></h2></div>
     <%= form_with url: assessment_settings_path, class: "mt-5 space-y-6" do |form| %>

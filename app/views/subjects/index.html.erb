@@ -1,3 +1,16 @@
 <% content_for :title, "Subjects · SchoolOS" %>
 <%= render "shared/section_header", title: "Subjects", subtitle: "Subjects taught by the school", button_text: "Add subject", button_path: (new_subject_path if current_user.administrator?) %>
-<%= render "shared/record_list", records: @records %>
+<div class="mt-6 rounded-xl border bg-white p-5">
+  <% @records.each do |subject| %>
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b py-4">
+      <div><h2 class="font-bold"><%= subject.name %></h2><p class="text-sm text-slate-500"><%= subject.code %> · Report order: <%= subject.position || "Not set" %></p></div>
+      <% if current_user.administrator? %>
+        <div class="flex items-center gap-4">
+          <%= link_to "Edit", edit_subject_path(subject), class: "font-semibold text-violet-700", aria: { label: "Edit #{subject.name}" } %>
+          <%= button_to "Delete", subject_path(subject), method: :delete, class: "font-semibold text-red-700", form: { data: { turbo_confirm: "Delete #{subject.name}? Subjects used by courses or teacher assignments cannot be deleted." } } %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+  <% if @records.empty? %><p class="text-slate-500">No subjects added yet.</p><% end %>
+</div>

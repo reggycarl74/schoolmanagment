@@ -11,6 +11,15 @@ class AssessmentSettingsController < ApplicationController
     @subject_positions = @classroom ? @classroom.class_subject_orders.index_by(&:subject_id) : {}
   end
 
+  def copy_from_class
+    target = current_school.classrooms.find(params[:classroom_id])
+    source = current_school.classrooms.find(params[:source_classroom_id])
+    ClassAssessmentSettingsCopy.call(school: current_school, source: source, target: target, selection: params[:selection])
+    redirect_to assessment_settings_path(classroom_id: target.id), notice: "Settings copied from #{source.name}. Each class can now be edited independently."
+  rescue ClassAssessmentSettingsCopy::Error, ActiveRecord::RecordInvalid => error
+    redirect_to assessment_settings_path(classroom_id: target.id), alert: error.message
+  end
+
   def create
     if params[:setting_type] == "classroom"
       return save_classroom_configuration

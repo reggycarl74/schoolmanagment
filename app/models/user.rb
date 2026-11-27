@@ -17,5 +17,7 @@ class User < ApplicationRecord
   validates :email, uniqueness: { scope: :school_id }
   validates :password, length: { minimum: 8 }, allow_nil: true
 
+  def staff_inactive? = teacher? && teacher.present? && !teacher.active?
+
   def full_name = "#{first_name} #{last_name}"
 end

@@ -28,9 +28,11 @@ Rails.application.routes.draw do
       patch :toggle_portal_access
     end
   end
-  resources :teachers, only: %i[index new create]
+  resources :teachers, only: %i[index new create] do
+    member { patch :update_status }
+  end
   resources :classrooms, only: %i[index new create edit update]
-  resources :subjects, only: %i[index new create]
+  resources :subjects, only: %i[index new create edit update destroy]
   resources :course_sections, only: :index
   resources :assessments, only: :index do
     member { patch :advance }
@@ -58,7 +60,9 @@ Rails.application.routes.draw do
   resources :classroom_posts, only: %i[index show new create] do
     resources :student_submissions, only: %i[create update]
   end
-  resource :assessment_settings, only: %i[show create]
+  resource :assessment_settings, only: %i[show create] do
+    post :copy_from_class
+  end
   patch "assessment_settings/components/:id", to: "assessment_settings#update_component", as: :assessment_setting_component
   delete "assessment_settings/components/:id", to: "assessment_settings#destroy_component"
   get "assessment_settings/grade_bands/:id/edit", to: "assessment_settings#edit_scale", as: :edit_assessment_setting_grade_band

@@ -14,6 +14,10 @@ class SessionsController < ApplicationController
       record_login(user, false)
       flash.now[:alert] = "Your account is waiting for administrator approval."
       render :new, status: :unprocessable_entity
+    elsif user&.authenticate(credentials[:password]) && user.staff_inactive?
+      record_login(user, false)
+      flash.now[:alert] = "Your staff account is inactive. Contact your administrator."
+      render :new, status: :unprocessable_entity
     elsif user&.authenticate(credentials[:password])
       record_login(user, true)
       return_to = start_new_session_for(user)
