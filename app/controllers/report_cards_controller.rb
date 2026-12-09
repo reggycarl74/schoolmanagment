@@ -1,4 +1,6 @@
 class ReportCardsController < ApplicationController
+  before_action :require_staff, only: :update_attendance
+
   def show
     students = current_user.parent? ? accessible_students_with_guardian_permission(:academic_access) : accessible_students
     @student = students.find(params[:id])
@@ -21,15 +23,42 @@ class ReportCardsController < ApplicationController
     @comment_kinds = ReportCardComment.kinds.keys
     @comment_kinds -= [ "administrator" ] unless current_user.administrator?
     @remark_templates = @remark_templates.where(kind: @comment_kinds)
+    @report_attendance = @term && @student.report_attendances.find_by(term: @term)
+    @can_edit_attendance = @term && (current_user.administrator? || current_user.teacher?) && attendance_classrooms(@student, @term).exists?
     enrollment_ids = @student.enrollments.pluck(:id)
     @attendance = if @term&.dates_configured?
       AttendanceRecord.where(enrollment_id: enrollment_ids, attendance_date: @term.starts_on..@term.ends_on).group(:status).count
     else
       {}
     end
+    @attendance_present = @report_attendance&.days_present || (@attendance.any? ? @attendance.fetch("present", 0) + @attendance.fetch("late", 0) : nil)
+    @attendance_possible = @report_attendance&.days_possible || (@attendance.any? ? @attendance.values.sum : nil)
+  end
+
+  def update_attendance
+    return redirect_to(root_path, alert: "Only teachers and administrators can edit report attendance.") unless current_user.administrator? || current_user.teacher?
+
+    student = accessible_students.find(params[:id])
+    term = Term.joins(:academic_year).where(academic_years: { school_id: current_school.id }).find(params[:term_id])
+    raise ActiveRecord::RecordNotFound unless attendance_classrooms(student, term).exists?
+
+    record = student.report_attendances.find_or_initialize_by(term: term)
+    values = params.expect(report_attendance: %i[days_present days_possible])
+    if values.values_at(:days_present, :days_possible).all?(&:blank?)
+      record.destroy! if record.persisted?
+    else
+      record.update!(values)
+    end
+    redirect_to report_card_path(student, term_id: term.id), notice: "Report attendance was saved.", status: :see_other
+  rescue ActiveRecord::RecordInvalid => error
+    redirect_to report_card_path(student, term_id: term.id), alert: error.record.errors.full_messages.to_sentence, status: :see_other
   end
 
   private
+
+  def attendance_classrooms(student, term)
+    accessible_classrooms.where(academic_year_id: term.academic_year_id, id: student.enrollments.select(:classroom_id))
+  end
 
   def grades_for_term
     return Grade.none unless @term

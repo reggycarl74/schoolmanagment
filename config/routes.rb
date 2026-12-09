@@ -15,7 +15,7 @@ Rails.application.routes.draw do
   root "dashboard#index"
   get "search", to: "search#index", as: :search
 
-  resources :students, only: %i[index show new create edit update] do
+  resources :students, only: %i[index show new create edit update destroy] do
     member { get :assessments }
     collection do
       post :import
@@ -28,7 +28,7 @@ Rails.application.routes.draw do
       patch :toggle_portal_access
     end
   end
-  resources :teachers, only: %i[index new create] do
+  resources :teachers, only: %i[index new create destroy] do
     member { patch :update_status }
   end
   resources :classrooms, only: %i[index new create edit update]
@@ -54,7 +54,9 @@ Rails.application.routes.draw do
   post "promotions/:id/approve", to: "promotions#approve", as: :approve_promotion
   post "promotions/:id/reverse", to: "promotions#reverse", as: :reverse_promotion
   resources :terms, only: %i[create edit update destroy]
-  resources :report_cards, only: :show
+  resources :report_cards, only: :show do
+    patch :attendance, on: :member, action: :update_attendance
+  end
   resources :timetable_entries, only: %i[index new create destroy]
   resources :announcements, only: %i[index new create]
   resources :classroom_posts, only: %i[index show new create] do

@@ -19,9 +19,9 @@ class ResultSpreadsheetImport
     missing = component_columns.select { |_key, column| column.nil? }.keys
     raise Error, "Missing result columns: #{missing.map { |key| @components[key][:title] }.join(', ')}." if missing.any?
 
-    assessments = build_assessments
     imported = 0
     ActiveRecord::Base.transaction do
+      assessments = build_assessments
       (2..sheet.last_row).each do |row_number|
         row = sheet.row(row_number)
         admission_number = normalize_admission_number(row[admission_column])
@@ -44,7 +44,9 @@ class ResultSpreadsheetImport
       end
     end
     imported
-  rescue Roo::FileNotFound, Roo::UnknownExtension, Zip::Error => error
+  rescue ActiveRecord::RecordInvalid => error
+    raise Error, error.record.errors.full_messages.to_sentence
+  rescue Roo::FileNotFound, Zip::Error, CSV::MalformedCSVError => error
     raise Error, "The spreadsheet could not be read: #{error.message}"
   end
 
@@ -57,7 +59,7 @@ class ResultSpreadsheetImport
   def build_assessments
     @components.to_h do |key, definition|
       assessment = @course.assessments.find_or_initialize_by(title: definition[:title])
-      assessment.update!(maximum_points: definition[:maximum_points], kind: definition[:kind], weight: 1, due_on: @term.ends_on)
+      assessment.update!(maximum_points: definition[:maximum_points], kind: definition[:kind], weight: 1, due_on: @term.ends_on || assessment.due_on)
       [ key, assessment ]
     end
   end

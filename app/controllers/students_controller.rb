@@ -1,10 +1,21 @@
 class StudentsController < ResourceIndexController
-  before_action :require_administrator, only: %i[new create edit update import import_template]
+  before_action :require_administrator, only: %i[new create edit update destroy import import_template]
   before_action :load_classrooms, only: %i[index new create edit update]
-  before_action :set_student, only: %i[show edit update]
+  before_action :set_student, only: %i[show edit update destroy]
 
   def index
-    @records = accessible_students.order(:last_name, :first_name).limit(50)
+    @query = params[:q].to_s.strip
+    @search_classrooms = accessible_classrooms.includes(:academic_year).order(:name)
+    @search_classroom = @search_classrooms.find(params[:classroom_id]) if params[:classroom_id].present?
+    scope = accessible_students
+    if @search_classroom
+      scope = scope.where(id: @search_classroom.enrollments.enrolled.select(:student_id))
+    end
+    @query.split.each do |word|
+      pattern = "%#{ActiveRecord::Base.sanitize_sql_like(word)}%"
+      scope = scope.where("students.first_name LIKE :query OR students.last_name LIKE :query OR students.admission_number LIKE :query", query: pattern)
+    end
+    @records = scope.order(:last_name, :first_name).limit(50)
     respond_to do |format|
       format.html
       format.csv { send_data students_csv, filename: "students-#{Date.current}.csv" }
@@ -37,6 +48,23 @@ class StudentsController < ResourceIndexController
     else
       render :edit, status: :unprocessable_entity
     end
+  end
+
+  def destroy
+    Student.transaction do
+      @student.lock!
+      if @student.invoices.exists?
+        return redirect_to students_path, alert: "This student has billing records and cannot be deleted. Set their status to Withdrawn instead."
+      end
+      User.where(student_id: @student.id).find_each { |user| user.update!(active: false, student_id: nil) }
+      PromotionItem.where(student_id: @student.id).destroy_all
+      @student.enrollments.each(&:destroy!)
+      @student.enrollments.reset
+      @student.destroy!
+    end
+    redirect_to students_path, notice: "Student and academic records were deleted. Any linked login was disabled.", status: :see_other
+  rescue ActiveRecord::RecordNotDestroyed, ActiveRecord::RecordInvalid, ActiveRecord::InvalidForeignKey
+    redirect_to students_path, alert: "This student could not be deleted. No changes were saved.", status: :see_other
   end
 
   def import_template

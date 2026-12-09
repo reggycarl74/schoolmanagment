@@ -32,11 +32,11 @@ class ExamResultsController < ApplicationController
         enrollment = @classroom.enrollments.find(enrollment_id)
 
         @components.each_key do |component|
-          points = scores[component]
+          points = scores[component.to_s]
           next if points.blank?
 
           grade = assessments.fetch(component).grades.find_or_initialize_by(enrollment:)
-          grade.assign_attributes(points:, graded_at: Time.current)
+          grade.assign_attributes(points:, graded_at: Time.current, graded_by: current_user)
           grade.save!
         end
       end
@@ -47,6 +47,11 @@ class ExamResultsController < ApplicationController
     @form_error = error.message
     begin
       load_grid
+      score_params.each do |enrollment_id, scores|
+        @components.each do |key, definition|
+          @saved_scores[[ enrollment_id.to_i, @assessment_ids[definition[:title]] || key ]] = scores[key.to_s] if scores.key?(key.to_s)
+        end
+      end
     rescue ActiveRecord::RecordNotFound
       @course = nil
     end
@@ -118,7 +123,7 @@ class ExamResultsController < ApplicationController
         maximum_points: definition[:maximum_points],
         kind: definition[:kind],
         weight: 1,
-        due_on: @term.ends_on
+        due_on: @term.ends_on || assessment.due_on
       )
       assessment.save!
       [ key, assessment ]

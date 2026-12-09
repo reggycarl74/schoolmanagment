@@ -1,9 +1,15 @@
 <% content_for :title, "Students · SchoolOS" %>
 <%= render "shared/section_header", title: "Students", subtitle: "Admissions and student records", button_text: "Add student", button_path: (new_student_path if current_user.administrator?) %>
+<%= form_with url: students_path, method: :get, role: "search", class: "mt-6 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4" do |form| %>
+  <div class="min-w-0 flex-1"><%= form.label :q, "Search students", class: "field-label" %><%= form.search_field :q, value: @query, placeholder: "Name or admission number", class: "form-input" %></div>
+  <div class="min-w-0 flex-1"><%= form.label :classroom_id, "Class", class: "field-label" %><%= form.select :classroom_id, @search_classrooms.map { |classroom| ["#{classroom.name} · #{classroom.academic_year.name}", classroom.id] }, { include_blank: "All classes", selected: @search_classroom&.id }, class: "form-input" %></div>
+  <%= form.submit "Search", class: "primary-button" %>
+  <% if @query.present? || @search_classroom %><%= link_to "Clear search", students_path, class: "px-3 py-3 text-sm font-semibold text-indigo-700" %><% end %>
+<% end %>
 <div class="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
   <% if @records.any? %><ul class="divide-y divide-slate-100"><% @records.each do |student| %>
-    <li class="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between"><div><p class="font-semibold text-slate-900"><%= student.full_name %></p><p class="text-sm text-slate-500"><%= student.admission_number %></p></div><div class="flex gap-4"><%= link_to "Profile", student_path(student), class: "text-sm font-semibold text-indigo-700" %><%= link_to "Assessments", assessments_student_path(student), class: "text-sm font-semibold text-indigo-700" %></div></li>
-  <% end %></ul><% else %><p class="p-10 text-center text-slate-500">No students yet.</p><% end %>
+    <li class="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between"><div><p class="font-semibold text-slate-900"><%= student.full_name %></p><p class="text-sm text-slate-500"><%= student.admission_number %></p></div><div class="flex gap-4"><%= link_to "Profile", student_path(student), class: "text-sm font-semibold text-indigo-700" %><%= link_to "Assessments", assessments_student_path(student), class: "text-sm font-semibold text-indigo-700" %><%= render "students/delete_button", student: student %></div></li>
+  <% end %></ul><% else %><p class="p-10 text-center text-slate-500"><%= (@query.present? || @search_classroom) ? "No students match your search." : "No students yet." %></p><% end %>
 </div>
 <% if current_user.administrator? %>
   <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-6">

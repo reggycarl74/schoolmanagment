@@ -1,0 +1,13 @@
+<% if current_user.administrator? %>
+  <%= button_to "Delete student", student_path(student), method: :delete,
+      disabled: true,
+      class: "inline-flex min-h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border border-red-700 bg-red-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-50",
+      aria: { label: "Delete student #{student.full_name}, #{student.admission_number}" },
+      data: { confirm_delete_target: "button" },
+      form: { data: {
+        controller: "confirm-delete",
+        action: "submit->confirm-delete#confirm",
+        turbo: false,
+        confirm_delete_message_value: "Are you sure you want to delete #{student.full_name} (#{student.admission_number})? This permanently removes their enrollments, results, attendance, submissions and report comments, and disables their login. This cannot be undone. Students with billing records cannot be deleted."
+      } } %>
+<% end %>

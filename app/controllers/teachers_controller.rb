@@ -39,6 +39,20 @@ class TeachersController < ResourceIndexController
     redirect_to teachers_path, notice: "#{teacher.full_name} is now #{teacher.active? ? 'active' : 'inactive'}."
   end
 
+  def destroy
+    teacher = current_school.teachers.find(params[:id])
+    Teacher.transaction do
+      teacher.lock!
+      teacher.user&.update!(active: false)
+      teacher.lesson_notes.destroy_all
+      teacher.timetable_entries.destroy_all
+      teacher.destroy!
+    end
+    redirect_to teachers_path, notice: "Teacher profile, assignments, lesson plans, and timetable entries were deleted. Any linked login was disabled."
+  rescue ActiveRecord::RecordNotDestroyed, ActiveRecord::RecordInvalid, ActiveRecord::InvalidForeignKey
+    redirect_to teachers_path, alert: "This teacher could not be deleted. No changes were saved."
+  end
+
   private
 
   def teacher_params

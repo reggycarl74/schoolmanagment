@@ -27,6 +27,11 @@
     <div><p class="text-xs font-black uppercase tracking-wider text-violet-600">Class controls</p><h2 class="mt-1 text-xl font-black text-slate-900"><%= @classroom.name %></h2></div>
     <%= form_with url: assessment_settings_path, class: "mt-5 space-y-6" do |form| %>
       <%= hidden_field_tag :setting_type, "classroom" %><%= hidden_field_tag :classroom_id, @classroom.id %>
+      <div class="max-w-xl">
+        <%= label_tag :report_template, "Report template for this class", class: "field-label" %>
+        <%= select_tag :report_template, options_for_select([["Classic", "classic"], ["JHS Detailed", "jhs_detailed"], ["Compact Summary", "compact_summary"]], @classroom.report_template), class: "form-input" %>
+        <p class="mt-2 text-xs text-slate-500">Choose how reports look for students in this class. Saving changes only this class's report template; saved marks remain unchanged.</p>
+      </div>
       <div class="max-w-xl"><%= label_tag :result_entry_term_id, "Locked result-entry term", class: "field-label" %><%= select_tag :result_entry_term_id, options_from_collection_for_select(@classroom.academic_year.terms.order(:position), :id, :name, @classroom.result_entry_term_id), include_blank: "Teachers cannot enter results", class: "form-input" %><p class="mt-2 text-xs text-slate-500">Teachers cannot change this term from the result-entry screen.</p></div>
       <div><h3 class="font-black text-slate-900">Report-card subject order</h3><div class="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"><% @subjects.each do |subject| %><label class="flex items-center justify-between gap-3 rounded-lg border border-violet-100 bg-violet-50/40 p-3 text-sm font-semibold"><span><%= subject.name %></span><%= number_field_tag "subject_positions[#{subject.id}]", @subject_positions[subject.id]&.position, min: 1, class: "w-20 rounded-lg border border-violet-200 bg-white px-3 py-2", placeholder: "Order" %></label><% end %></div></div>
       <%= form.submit "Save class controls", class: "primary-button" %>

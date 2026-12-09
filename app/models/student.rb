@@ -7,6 +7,7 @@ class Student < ApplicationRecord
   has_one :user, dependent: :nullify
   has_many_attached :documents
   has_many :invoices, dependent: :restrict_with_error
+  has_many :report_attendances, dependent: :destroy
   has_many :report_card_comments, dependent: :destroy
   has_many :student_submissions, dependent: :destroy
 

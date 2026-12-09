@@ -27,9 +27,9 @@
     <table class="terminal-details" aria-label="Student and term details">
       <colgroup><col style="width:45%"><col style="width:34%"><col style="width:21%"></colgroup>
       <tbody>
-        <tr><td colspan="2">NAME: <%= @student.full_name %></td><td>GRADE: <%= @classroom&.name || "—" %></td></tr>
-        <tr><td>NO. ON ROLL: <%= @classroom&.enrollments&.where.not(status: :withdrawn)&.count || "—" %></td><td>ACADEMIC YEAR: <%= @term&.academic_year&.name || "—" %></td><td>TERM: <%= @term&.name&.delete_prefix("Term ") || "—" %></td></tr>
-        <tr><td>NEXT TERM BEGINS: <%= @term&.reopening_date&.strftime("%-d %B %Y") || "—" %></td><td>ATTENDANCE: <%= @attendance.any? ? @attendance.fetch("present", 0) + @attendance.fetch("late", 0) : "—" %></td><td>OUT OF: <%= @attendance.any? ? @attendance.values.sum : "—" %></td></tr>
+        <tr><td colspan="2">NAME: <%= @student.full_name.upcase %></td><td>GRADE: <%= @classroom&.name&.upcase || "—" %></td></tr>
+        <tr><td>NO. ON ROLL: <%= @classroom&.enrollments&.where.not(status: :withdrawn)&.count || "—" %></td><td>ACADEMIC YEAR: <%= @term&.academic_year&.name&.upcase || "—" %></td><td>TERM: <%= @term&.name&.delete_prefix("Term ") || "—" %></td></tr>
+        <tr><td>NEXT TERM BEGINS: <%= @term&.reopening_date&.strftime("%-d %B %Y") || "—" %></td><td>ATTENDANCE: <%= @attendance_present || "—" %></td><td>OUT OF: <%= @attendance_possible || "—" %></td></tr>
       </tbody>
     </table>
 
@@ -44,7 +44,7 @@
       </tbody>
     </table>
 
-    <div class="terminal-promotion">PROMOTED TO: <%= @promotion_destination || "—" %></div>
+    <div class="terminal-promotion">PROMOTED TO: <%= @promotion_destination&.upcase || "—" %></div>
     <% homeroom_comment = @comments.find { |comment| comment.homeroom_teacher? } %>
     <% conduct_comment = @comments.find { |comment| comment.conduct? } %>
     <table class="terminal-remarks" aria-label="Teacher remarks and signatures">
@@ -58,7 +58,7 @@
     </table>
     <section class="terminal-grading" aria-label="Grading key">
       <h3>GRADING:</h3>
-      <ul><% ReportCardsHelper::CLASSIC_PROFICIENCY_BANDS.each do |_, range, label| %><li><%= range %> = <%= label %></li><% end %></ul>
+      <ul><% classic_grading_key.each do |range, label| %><li><%= range %> = <%= label %></li><% end %></ul>
     </section>
   </article>
 </div>

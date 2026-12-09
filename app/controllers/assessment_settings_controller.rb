@@ -83,9 +83,13 @@ class AssessmentSettingsController < ApplicationController
     classroom = current_school.classrooms.find(params[:classroom_id])
     term = params[:result_entry_term_id].present? ? classroom.academic_year.terms.find(params[:result_entry_term_id]) : nil
     positions = params.fetch(:subject_positions, {}).permit!.to_h
+    report_template = params[:report_template].presence || classroom.report_template
+    unless Classroom.report_templates.key?(report_template)
+      return redirect_to assessment_settings_path(classroom_id: classroom.id), alert: "Choose a valid report template."
+    end
 
     ActiveRecord::Base.transaction do
-      classroom.update!(result_entry_term: term)
+      classroom.update!(result_entry_term: term, report_template: report_template)
       classroom.class_subject_orders.destroy_all
       positions.filter_map { |subject_id, position| [ subject_id, position ] if position.present? }.each do |subject_id, position|
         classroom.class_subject_orders.create!(subject: current_school.subjects.find(subject_id), position: position)

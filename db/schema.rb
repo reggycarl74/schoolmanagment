@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_23_130000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_01_093000) do
   create_table "academic_years", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "school_id", null: false
     t.string "name", null: false
@@ -87,7 +87,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_23_130000) do
     t.integer "kind", default: 0, null: false
     t.decimal "maximum_points", precision: 8, scale: 2, null: false
     t.decimal "weight", precision: 5, scale: 2, default: "1.0", null: false
-    t.date "due_on", null: false
+    t.date "due_on"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "status", default: 0, null: false
@@ -445,6 +445,18 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_23_130000) do
     t.index ["student_id"], name: "index_promotion_items_on_student_id"
   end
 
+  create_table "report_attendances", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "student_id", null: false
+    t.bigint "term_id", null: false
+    t.integer "days_present", null: false
+    t.integer "days_possible", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["student_id", "term_id"], name: "index_report_attendances_on_student_id_and_term_id", unique: true
+    t.index ["student_id"], name: "index_report_attendances_on_student_id"
+    t.index ["term_id"], name: "index_report_attendances_on_term_id"
+  end
+
   create_table "report_card_comments", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "student_id", null: false
     t.bigint "term_id", null: false
@@ -701,6 +713,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_23_130000) do
   add_foreign_key "promotion_items", "enrollments", column: "source_enrollment_id"
   add_foreign_key "promotion_items", "promotion_batches"
   add_foreign_key "promotion_items", "students"
+  add_foreign_key "report_attendances", "students"
+  add_foreign_key "report_attendances", "terms"
   add_foreign_key "report_card_comments", "students"
   add_foreign_key "report_card_comments", "terms"
   add_foreign_key "report_card_comments", "users", column: "author_id"
