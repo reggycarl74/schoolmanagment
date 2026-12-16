@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_01_093000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_16_090000) do
   create_table "academic_years", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "school_id", null: false
     t.string "name", null: false
@@ -179,10 +179,12 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_01_093000) do
     t.datetime "updated_at", null: false
     t.bigint "result_entry_term_id"
     t.integer "report_template", default: 0, null: false
+    t.bigint "report_view_term_id"
     t.index ["academic_year_id", "name"], name: "index_classrooms_on_academic_year_id_and_name", unique: true
     t.index ["academic_year_id"], name: "index_classrooms_on_academic_year_id"
     t.index ["grade_level_id"], name: "index_classrooms_on_grade_level_id"
     t.index ["homeroom_teacher_id"], name: "index_classrooms_on_homeroom_teacher_id"
+    t.index ["report_view_term_id"], name: "index_classrooms_on_report_view_term_id"
     t.index ["result_entry_term_id"], name: "index_classrooms_on_result_entry_term_id"
     t.index ["school_id"], name: "index_classrooms_on_school_id"
   end
@@ -500,6 +502,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_01_093000) do
     t.string "sms_account_sid"
     t.text "sms_auth_token_ciphertext"
     t.string "sms_from_number"
+    t.string "headteacher_name"
     t.index ["code"], name: "index_schools_on_code", unique: true
   end
 
@@ -675,6 +678,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_01_093000) do
   add_foreign_key "classrooms", "grade_levels"
   add_foreign_key "classrooms", "schools"
   add_foreign_key "classrooms", "teachers", column: "homeroom_teacher_id"
+  add_foreign_key "classrooms", "terms", column: "report_view_term_id"
   add_foreign_key "classrooms", "terms", column: "result_entry_term_id"
   add_foreign_key "course_sections", "classrooms"
   add_foreign_key "course_sections", "subjects"

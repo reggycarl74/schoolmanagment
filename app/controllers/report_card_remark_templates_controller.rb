@@ -6,13 +6,16 @@ class ReportCardRemarkTemplatesController < ApplicationController
 
   def index
     @templates = current_school.report_card_remark_templates.includes(:author).order(:kind, :title)
-    @template = current_school.report_card_remark_templates.new(kind: :homeroom_teacher, active: true)
+    @library_category = params[:category].presence
+    @templates = @templates.conduct if @library_category == "conduct"
+    @templates = @templates.where.not(kind: :conduct) if @library_category == "remarks"
+    @template = current_school.report_card_remark_templates.new(kind: @library_category == "conduct" ? :conduct : :homeroom_teacher, active: true)
   end
 
   def create
     template = current_school.report_card_remark_templates.new(template_params.merge(author: current_user))
     template.save!
-    redirect_to report_card_remark_templates_path, notice: "Teacher remark was added."
+    redirect_to report_card_remark_templates_path, notice: "Library entry was added."
   rescue ActiveRecord::RecordInvalid => error
     redirect_to report_card_remark_templates_path, alert: error.record.errors.full_messages.to_sentence
   end
@@ -32,7 +35,7 @@ class ReportCardRemarkTemplatesController < ApplicationController
 
   def update
     @template.update!(template_params)
-    redirect_to report_card_remark_templates_path, notice: "Teacher remark was updated."
+    redirect_to report_card_remark_templates_path, notice: "Library entry was updated."
   rescue ActiveRecord::RecordInvalid
     render :edit, status: :unprocessable_entity
   end

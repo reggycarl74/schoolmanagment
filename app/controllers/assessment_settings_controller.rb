@@ -2,6 +2,7 @@ class AssessmentSettingsController < ApplicationController
   before_action :require_administrator
 
   def show
+    @report_years = current_school.academic_years.includes(:terms).order(current: :desc, name: :desc)
     @classrooms = current_school.classrooms.includes(academic_year: :terms).order(:name)
     @classroom = current_school.classrooms.find_by(id: params[:classroom_id])
     @components = current_school.assessment_components.where(classroom: @classroom).order(:position)
@@ -9,6 +10,31 @@ class AssessmentSettingsController < ApplicationController
     @using_default_scales = @classroom.present? && @scales.empty?
     @subjects = current_school.subjects.order(:name)
     @subject_positions = @classroom ? @classroom.class_subject_orders.index_by(&:subject_id) : {}
+  end
+
+  def apply_report_view_term
+    selection = params[:report_view_selection].to_s
+    if (match = /\Aterm:(\d+)\z/.match(selection))
+      term = Term.joins(:academic_year).where(academic_years: { school_id: current_school.id }).find(match[1])
+      year = term.academic_year
+    elsif (match = /\Ayear:(\d+)\z/.match(selection))
+      year = current_school.academic_years.find(match[1])
+      term = nil
+    else
+      return redirect_to assessment_settings_path, alert: "Choose a report term or unlock an academic year."
+    end
+
+    count = 0
+    Classroom.transaction do
+      current_school.classrooms.where(academic_year: year).lock.each do |classroom|
+        classroom.update!(report_view_term: term)
+        count += 1
+      end
+    end
+    message = term ? "Teacher report viewing locked to #{term.name}" : "Teacher report viewing unlocked"
+    redirect_to assessment_settings_path, notice: "#{message} for all #{count} classes in #{year.name}.", status: :see_other
+  rescue ActiveRecord::RecordInvalid => error
+    redirect_to assessment_settings_path, alert: "No classes were changed. #{error.record.errors.full_messages.to_sentence}", status: :see_other
   end
 
   def copy_from_class
@@ -82,6 +108,11 @@ class AssessmentSettingsController < ApplicationController
   def save_classroom_configuration
     classroom = current_school.classrooms.find(params[:classroom_id])
     term = params[:result_entry_term_id].present? ? classroom.academic_year.terms.find(params[:result_entry_term_id]) : nil
+    view_term = if params.key?(:report_view_term_id)
+      params[:report_view_term_id].present? ? classroom.academic_year.terms.find(params[:report_view_term_id]) : nil
+    else
+      classroom.report_view_term
+    end
     positions = params.fetch(:subject_positions, {}).permit!.to_h
     report_template = params[:report_template].presence || classroom.report_template
     unless Classroom.report_templates.key?(report_template)
@@ -89,7 +120,7 @@ class AssessmentSettingsController < ApplicationController
     end
 
     ActiveRecord::Base.transaction do
-      classroom.update!(result_entry_term: term, report_template: report_template)
+      classroom.update!(result_entry_term: term, report_template: report_template, report_view_term: view_term)
       classroom.class_subject_orders.destroy_all
       positions.filter_map { |subject_id, position| [ subject_id, position ] if position.present? }.each do |subject_id, position|
         classroom.class_subject_orders.create!(subject: current_school.subjects.find(subject_id), position: position)

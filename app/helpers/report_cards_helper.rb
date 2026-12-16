@@ -1,4 +1,10 @@
 module ReportCardsHelper
+  def report_logo_source
+    return unless current_school.logo.attached?
+
+    @report_logo_source ||= "data:#{current_school.logo.blob.content_type};base64,#{Base64.strict_encode64(current_school.logo.download)}"
+  end
+
   CLASSIC_PROFICIENCY_BANDS = [
     [ 80, "80–100", "High Proficiency" ],
     [ 68, "68–79", "Proficiency" ],

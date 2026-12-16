@@ -9,6 +9,11 @@
     <div class="mt-4"><%= form.label :logo, "School image/logo", class: "field-label" %><%= form.file_field :logo, accept: "image/png,image/jpeg,image/webp", class: "form-input" %><p class="mt-1 text-xs text-slate-500">PNG, JPEG, or WebP; maximum 5 MB.</p></div>
     <div class="mt-4 grid gap-4 md:grid-cols-2"><div><%= form.label :name, class: "field-label" %><%= form.text_field :name, required: true, class: "form-input" %></div><div><%= form.label :email, class: "field-label" %><%= form.email_field :email, class: "form-input" %></div><div><%= form.label :phone, class: "field-label" %><%= form.telephone_field :phone, class: "form-input" %></div><div><%= form.label :address, class: "field-label" %><%= form.text_field :address, class: "form-input" %></div><div><%= form.label :currency_code, "Billing currency", class: "field-label" %><%= form.select :currency_code, %w[USD EUR GBP GHS NGN ZAR KES], {}, class: "form-input" %></div></div>
   </section>
+  <section class="border-t pt-6">
+    <h2 class="text-xl font-bold">Headteacher</h2>
+    <p class="mt-1 text-sm text-slate-500">This name appears beside the headteacher’s signature space on all report cards for the school.</p>
+    <div class="mt-4"><%= form.label :headteacher_name, "Headteacher’s name", class: "field-label" %><%= form.text_field :headteacher_name, maxlength: 255, class: "form-input" %></div>
+  </section>
   <section class="border-t pt-6"><h2 class="text-xl font-bold">Reopening date</h2><p class="mt-1 text-sm text-slate-500">Choose the term whose report card should show the date.</p><div class="mt-4 grid gap-4 md:grid-cols-2"><div><%= label_tag :term_id, "Report term", class: "field-label" %><%= select_tag :term_id, options_from_collection_for_select(@terms, :id, ->(term) { "#{term.academic_year.name} · #{term.name}" }), include_blank: "Select term", class: "form-input" %></div><div><%= label_tag :reopening_date, "School reopens on", class: "field-label" %><%= date_field_tag :reopening_date, nil, class: "form-input" %></div></div></section>
   <%= form.submit "Save school settings", class: "primary-button" %>
 <% end %>

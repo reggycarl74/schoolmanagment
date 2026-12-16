@@ -3,6 +3,7 @@ class Term < ApplicationRecord
   has_many :course_sections, dependent: :restrict_with_error
   has_many :report_attendances, dependent: :restrict_with_error
   has_many :report_card_comments, dependent: :restrict_with_error
+  has_many :report_view_classrooms, class_name: "Classroom", foreign_key: :report_view_term_id, dependent: :restrict_with_error
   has_many :result_entry_classrooms, class_name: "Classroom", foreign_key: :result_entry_term_id, dependent: :restrict_with_error
 
   validates :name, :position, presence: true

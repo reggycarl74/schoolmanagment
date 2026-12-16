@@ -14,9 +14,9 @@
   <% end %>
 </div>
 <div class="terminal-report-scroll">
-  <article class="report-card terminal-report" aria-label="Terminal progress report">
+  <article data-controller="report-print" class="report-print-sheet report-card terminal-report" aria-label="Terminal progress report">
     <header class="terminal-report-header">
-      <% if current_school.logo.attached? %><%= image_tag current_school.logo, class: "terminal-report-logo", alt: "#{current_school.name} logo" %><% end %>
+      <% if current_school.logo.attached? %><%= image_tag report_logo_source, class: "terminal-report-logo", alt: "#{current_school.name} logo" %><% end %>
       <h1><%= current_school.name %></h1>
       <% if current_school.address.present? %><p><%= current_school.address %></p><% end %>
       <% if current_school.phone.present? %><p>TEL: <%= current_school.phone %></p><% end %>
@@ -27,7 +27,7 @@
     <table class="terminal-details" aria-label="Student and term details">
       <colgroup><col style="width:45%"><col style="width:34%"><col style="width:21%"></colgroup>
       <tbody>
-        <tr><td colspan="2">NAME: <%= @student.full_name.upcase %></td><td>GRADE: <%= @classroom&.name&.upcase || "—" %></td></tr>
+        <tr><td colspan="2">NAME: <%= @student.full_name.upcase %></td><td>CLASS: <%= @classroom&.name&.upcase || "—" %></td></tr>
         <tr><td>NO. ON ROLL: <%= @classroom&.enrollments&.where.not(status: :withdrawn)&.count || "—" %></td><td>ACADEMIC YEAR: <%= @term&.academic_year&.name&.upcase || "—" %></td><td>TERM: <%= @term&.name&.delete_prefix("Term ") || "—" %></td></tr>
         <tr><td>NEXT TERM BEGINS: <%= @term&.reopening_date&.strftime("%-d %B %Y") || "—" %></td><td>ATTENDANCE: <%= @attendance_present || "—" %></td><td>OUT OF: <%= @attendance_possible || "—" %></td></tr>
       </tbody>
@@ -35,7 +35,7 @@
 
     <table class="terminal-scores" aria-label="Subject results">
       <colgroup><col style="width:31%"><col style="width:21%"><col style="width:19%"><col style="width:9%"><col style="width:20%"></colgroup>
-      <thead><tr><th scope="col">Subject</th><th scope="col">Class score 50</th><th scope="col">Exam score 50</th><th scope="col">Total</th><th scope="col">Remark</th></tr></thead>
+      <thead><tr><th scope="col">Subject</th><th scope="col">Class score <%= report_mark(@class_score_limit) %></th><th scope="col">Exam score <%= report_mark(@exam_score_limit) %></th><th scope="col">Total (100)</th><th scope="col">Remark</th></tr></thead>
       <tbody>
         <% @subject_results.each do |row| %>
           <tr><th scope="row"><%= row[:subject].name %></th><td><%= report_mark(row[:class_score_50]) %></td><td><%= report_mark(row[:exam_score_50]) %></td><td><%= report_mark(row[:total_50]) %></td><td><%= classic_proficiency(row[:total_50]) %></td></tr>
@@ -53,9 +53,9 @@
         <tr><td colspan="2">CLASS TEACHER'S REMARK: <%= homeroom_comment&.body || "—" %></td></tr>
         <tr><td colspan="2">STUDENT'S CONDUCT: <%= conduct_comment&.body || "—" %></td></tr>
         <tr><td colspan="2">CLASS TEACHER: <%= @classroom&.homeroom_teacher&.full_name || "—" %></td></tr>
-        <tr><td>HEADMASTER: <span class="terminal-signature-line"></span></td><td style="width:22%">Signature:</td></tr>
       </tbody>
     </table>
+    <%= render "report_cards/signatures" %>
     <section class="terminal-grading" aria-label="Grading key">
       <h3>GRADING:</h3>
       <ul><% classic_grading_key.each do |range, label| %><li><%= range %> = <%= label %></li><% end %></ul>

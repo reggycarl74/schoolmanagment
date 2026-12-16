@@ -1,3 +1,5 @@
+<% content_for :head do %><%= stylesheet_link_tag "report_print", "data-turbo-track": "reload" %><% end %>
+<% if @report_view_locked %><p class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm print:hidden">Report viewing is locked to <strong><%= @term.name %></strong> by the administrator.</p><% end %>
 <% if @report_template == "classic" %>
   <%= render "report_cards/classic_legacy_report" %>
 <% else %>

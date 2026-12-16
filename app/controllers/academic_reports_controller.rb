@@ -31,6 +31,7 @@ class AcademicReportsController < ApplicationController
     scope = Grade.joins(:enrollment, assessment: { course_section: :subject })
       .where(enrollments: { classroom_id: @classroom.id }, course_sections: { term_id: @term.id })
       .includes(enrollment: :student, assessment: { course_section: :subject })
+    scope = SubjectResultScore.new(@classroom).filter(scope)
     subject ? scope.where(course_sections: { subject_id: subject.id }) : scope
   end
 
@@ -55,10 +56,15 @@ class AcademicReportsController < ApplicationController
   end
 
   def build_rows(grades, scales)
-    grades.group_by(&:enrollment).map do |enrollment, records|
-      earned = records.sum { |grade| grade.points.to_d }
-      possible = records.sum { |grade| grade.assessment.maximum_points.to_d }
-      percentage = possible.positive? ? earned / possible * 100 : 0
+    grades.group_by(&:enrollment).filter_map do |enrollment, records|
+      scoring = SubjectResultScore.new(@classroom)
+      scores = records.group_by { |record| record.assessment.course_section.subject_id }
+        .values.filter_map { |subject_grades| scoring.call(subject_grades)[:total] }
+      next if scores.empty?
+
+      percentage = scores.sum / scores.size
+      earned = percentage
+      possible = 100
       scale = scales.find { |candidate| percentage >= candidate.minimum_percentage }
       { student: enrollment.student, earned:, possible:, percentage:, grade: scale&.letter || "—", remark: scale&.remark || "No matching grade band" }
     end.sort_by { |row| -row[:percentage] }

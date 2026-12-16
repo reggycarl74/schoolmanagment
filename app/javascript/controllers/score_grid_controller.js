@@ -13,7 +13,12 @@ export default class extends Controller {
 
   updateRow(row) {
     const scores = this.scoreTargets.filter((input) => input.closest("tr") === row)
-    const total = scores.reduce((sum, input) => sum + (Number.parseFloat(input.value) || 0), 0)
+    const total = scores.reduce((sum, input) => {
+      const points = Number.parseFloat(input.value) || 0
+      const maximum = Number.parseFloat(input.max)
+      const contribution = Number.parseFloat(input.dataset.contribution)
+      return sum + (maximum > 0 ? points / maximum * contribution : 0)
+    }, 0)
     const output = this.totalTargets.find((target) => target.closest("tr") === row)
     if (output) output.textContent = String(Math.round(total))
   }

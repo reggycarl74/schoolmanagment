@@ -26,7 +26,7 @@
 
   <section class="border-x border-slate-300 bg-white px-5 py-4 print:hidden" aria-label="CSV downloads">
     <h2 class="font-bold">CSV downloads for <%= @classroom.name %></h2>
-    <p class="mt-1 text-sm text-slate-600">Download saved results or a template with the enrolled students and blank score columns for <%= @subject.name %> · <%= @term.name %>. Each class uses its configured assessment columns.</p>
+    <p class="mt-1 text-sm text-slate-600">Download saved results or a template with the enrolled students and blank score columns for <%= @subject.name %> · <%= @term.name %>. Each class uses its configured assessment columns. The final total is out of 100; individual columns retain their own mark limits.</p>
     <div class="mt-3 flex flex-wrap gap-3">
       <%= link_to "Export class results (CSV)", export_exam_results_path(classroom_id: @classroom.id, subject_id: @subject.id, term_id: @term.id), class: "secondary-button", data: { turbo: false } %>
       <%= link_to "Download CSV template", template_exam_results_path(classroom_id: @classroom.id, subject_id: @subject.id, term_id: @term.id), class: "secondary-button", data: { turbo: false } %>
@@ -41,7 +41,7 @@
   <%= form_with url: exam_results_path(classroom_id: @classroom.id, subject_id: @subject.id, term_id: @term.id), method: :post do %>
     <div class="overflow-x-auto border-x border-b border-slate-300 bg-blue-50 shadow-sm">
       <table class="min-w-[1000px] w-full border-collapse text-left" data-controller="score-grid">
-        <thead><tr class="bg-blue-100 text-sm font-semibold text-slate-800"><th class="sticky left-0 z-10 min-w-64 border border-slate-400 bg-blue-100 px-4 py-4">Name of student</th><% @components.each_value do |definition| %><th class="min-w-44 border border-slate-400 px-4 py-4"><%= definition[:title] %> (<%= definition[:maximum_points] %>)</th><% end %><th class="min-w-28 border border-slate-400 px-4 py-4">Total (<%= @components.values.sum { |item| item[:maximum_points] } %>)</th></tr></thead>
+        <thead><tr class="bg-blue-100 text-sm font-semibold text-slate-800"><th class="sticky left-0 z-10 min-w-64 border border-slate-400 bg-blue-100 px-4 py-4">Name of student</th><% @components.each_value do |definition| %><th class="min-w-44 border border-slate-400 px-4 py-4"><%= definition[:title] %> (<%= definition[:maximum_points] %>)</th><% end %><th class="min-w-28 border border-slate-400 px-4 py-4">Total (100)</th></tr></thead>
         <tbody>
           <% @enrollments.each do |enrollment| %>
             <tr class="odd:bg-white/50" data-score-grid-target="row">
@@ -49,7 +49,7 @@
               <% @components.each do |key, definition| %>
                 <% assessment_id = @assessment_ids[definition[:title]] %>
                 <% value = @saved_scores[[enrollment.id, assessment_id || key]] %>
-                <td class="border border-slate-400 p-2"><%= number_field_tag "scores[#{enrollment.id}][#{key}]", value, min: 0, max: definition[:maximum_points], step: 0.01, class: "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-right focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200", aria: { label: "#{enrollment.student.full_name} #{definition[:title]}" }, data: { score_grid_target: "score", action: "input->score-grid#update" } %></td>
+                <td class="border border-slate-400 p-2"><%= number_field_tag "scores[#{enrollment.id}][#{key}]", value, min: 0, max: definition[:maximum_points], step: 0.01, class: "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-right focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200", aria: { label: "#{enrollment.student.full_name} #{definition[:title]}" }, data: { score_grid_target: "score", contribution: definition[:contribution], action: "input->score-grid#update" } %></td>
               <% end %>
               <td class="border border-slate-400 px-4 py-3 text-center font-bold text-indigo-700" data-score-grid-target="total">0</td>
             </tr>

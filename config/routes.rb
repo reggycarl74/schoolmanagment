@@ -64,6 +64,7 @@ Rails.application.routes.draw do
   end
   resource :assessment_settings, only: %i[show create] do
     post :copy_from_class
+    post :apply_report_view_term
   end
   patch "assessment_settings/components/:id", to: "assessment_settings#update_component", as: :assessment_setting_component
   delete "assessment_settings/components/:id", to: "assessment_settings#destroy_component"

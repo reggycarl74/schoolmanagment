@@ -26,6 +26,6 @@ class SchoolSettingsController < ApplicationController
   private
 
   def school_params
-    params.expect(school: %i[name email phone address currency_code])
+    params.expect(school: %i[name email phone address currency_code headteacher_name])
   end
 end

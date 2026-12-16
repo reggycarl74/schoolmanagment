@@ -103,17 +103,25 @@ class ExamResultsController < ApplicationController
     end
     scope = { classroom: @classroom, subject: @subject, term: @term }
     @course = create_course ? CourseSection.find_or_create_by!(scope) : CourseSection.find_by(scope)
-    @components = component_definitions(@classroom)
+    @components = component_definitions(@classroom).transform_values(&:dup)
+    configured_total = @components.values.sum { |definition| definition[:maximum_points].to_d }
+    existing = @course ? @course.assessments.where(title: @components.values.pluck(:title)).index_by { |assessment| assessment.title.downcase } : {}
+    @components.each_value do |definition|
+      definition[:contribution] = definition[:maximum_points].to_d / configured_total * 100
+      assessment = existing[definition[:title].downcase]
+      # Keep the original denominator for marks already entered; normalize for viewing.
+      definition[:maximum_points] = assessment.maximum_points if assessment&.grades&.exists?
+    end
   end
 
   def load_grid
     load_selected_records
     @enrollments = @classroom.enrollments.includes(:student).where(status: :enrolled).sort_by { |record| record.student.full_name }
-    assessments = @course.assessments.where(title: @components.values.pluck(:title)).index_by(&:title)
+    assessments = @course.assessments.where(title: @components.values.pluck(:title)).index_by { |assessment| assessment.title.downcase }
     @saved_scores = Grade.where(assessment: assessments.values, enrollment: @enrollments)
       .pluck(:enrollment_id, :assessment_id, :points)
       .to_h { |enrollment_id, assessment_id, points| [ [ enrollment_id, assessment_id ], points ] }
-    @assessment_ids = assessments.transform_values(&:id)
+    @assessment_ids = @components.values.to_h { |definition| [ definition[:title], assessments[definition[:title].downcase]&.id ] }
   end
 
   def build_assessments

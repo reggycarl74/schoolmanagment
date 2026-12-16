@@ -21,6 +21,8 @@ class School < ApplicationRecord
   validates :name, :code, :time_zone, presence: true
   validates :code, uniqueness: true
   validates :currency_code, inclusion: { in: %w[USD EUR GBP GHS NGN ZAR KES] }
+  normalizes :headteacher_name, with: ->(name) { name.strip.presence }
+  validates :headteacher_name, length: { maximum: 255 }
   validate :acceptable_logo
 
   def sms_auth_token
